@@ -28,6 +28,14 @@
 //   --carry ids  own one of each of these shop items (comma list of stroop, bell, treats, crib; src/items.js) before the ride, so
 //               the ride carries them; with crib the bot presses H at every fork with a crib note until it is used
 //   --no-dodge  the bot does not steer round obstacles and puddles (it still answers and collects): rides into the dead, for the bell
+//   --no-moves  the bot does not jump or duck (phase 7): it rides into every barrier and bar, for the hits and the clogs
+// Phase 7 (moves and hazards): the bot jumps the barriers and ducks the bars through the game's own up and down keys
+// (window.NRmoveBot in src/debug.js, every 12 frames as it steers), dodges cars, and picks up power-ups as it does wisps. Every
+// level prints the moves line: stretches planned and dropped by the window rule, each kind met and how it went (jumped, ducked,
+// hit, taken by the clogs), the power-ups found, and three numbers that must be 0: stretch pieces that stand in a reading window
+// or its guard (checked against every gate as the planner's rule has it), moves or cars still ahead of the bike inside an armed
+// fork's window, and presses where up would have meant go. With --write the typist also sends each letter as a keydown on the
+// field; a jump or duck that starts while the field has focus counts as a leak (must be 0).
 // Every level prints the bag: what it carried and used, the dead hit and those that stepped aside, wisps caught (and how many
 // from the lane beside, the dog treats), the crib note's fork and how the learner model noted it, and the purse.
 //   --write N   writing mode (PLAN.md phase 6) at step N of the ladder (src/write.js: 1 Spelling, 2 and de/het and known words,
@@ -66,7 +74,7 @@ const pos = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && VALUED.inclu
 const levels = (pos[0] || '1').split(',').map(s => s.trim()).filter(Boolean).map(s => /^\d+$/.test(s) ? +s : s);   // ids, or practice and trophy-<town> (with --keep)
 const opt = {
   base: val('base', ''), gpu: flag('gpu'), draw: flag('draw'), shots: flag('shots'), seed: val('seed', '1'), collect: !flag('ignore'), dieAfterStop: flag('die-after-stop'), miss: +val('miss', 0) || 0, teach: flag('teach'), keep: flag('keep'), missOnly: String(val('miss-only', '')).split(',').map(s => +s.trim()).filter(Boolean),
-  carry: String(val('carry', '')).split(',').map(s => s.trim()).filter(Boolean), noDodge: flag('no-dodge'),
+  carry: String(val('carry', '')).split(',').map(s => s.trim()).filter(Boolean), noDodge: flag('no-dodge'), noMoves: flag('no-moves'),
   write: Math.max(0, Math.min(3, +val('write', 0) || 0)), typist: val('typist', 'right'), think: +val('think', 1.5), cps: +val('cps', 3),
   chunk: Math.max(12, Math.round((+val('chunk', 300) || 300) / 12) * 12), w: +val('w', 1280), h: +val('h', 800),
   out: val('out', path.join(ROOT, 'qa', 'out', 'ride', new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19))), json: val('json', ''),
@@ -124,8 +132,8 @@ function pageInit({ seed, teach, carry }) {
 }
 
 // ---- the ride, in the page (after qa/lampbot.js has defined __bot)
-function rideSetup({ collect, miss, draw, shots, dieAfterStop, carry, noDodge, write, typist, think, cps }) {
-  window.__noDodge = noDodge;
+function rideSetup({ collect, miss, draw, shots, dieAfterStop, carry, noDodge, noMoves, write, typist, think, cps }) {
+  window.__noDodge = noDodge; window.__noMoves = noMoves;
   const R = window.__ride = { frame: 0, forks: 0, missed: 0, ended: false, idx: new WeakMap(), draw, carry, seen: new WeakSet(), zHits: 0, asides: 0, wisps: 0, cribTried: new WeakSet(),
     shots: shots ? ['why', 'again'] : [], pause: '', lamp: NR.lamp, rev: false, why: false, lostRev: 0, lostWhy: 0, whySec: 0, revFrames: 0,
     gate: null, gateAfterWhy: false, reads: [], dueTags: new Map() };
@@ -158,12 +166,32 @@ function rideSetup({ collect, miss, draw, shots, dieAfterStop, carry, noDodge, w
     }
     const s = (R.frame - t.at) / 60 - t.think; if (s < 0) return;
     const n = Math.min(t.text.length, Math.floor(s * t.cps));
-    if (n !== t.n) { t.n = n; el.value = t.text.slice(0, n); el.dispatchEvent(new Event('input')); }
+    if (n !== t.n) {
+      const j0 = NR.jumpT, d0 = NR.duckT;
+      for (let i = Math.max(0, t.n); i < n; i++) el.dispatchEvent(new KeyboardEvent('keydown', { key: t.text[i], bubbles: true }));   // each letter as a key on the field (w and s must not jump or duck)
+      if (NR.jumpT !== j0 || NR.duckT !== d0) R.leaks++;
+      t.n = n; el.value = t.text.slice(0, n); el.dispatchEvent(new Event('input'));
+    }
     if (n === t.text.length) { t.sentAt = R.frame; el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
+  };
+  // phase 7: what each kind of thing met came to, and the window rule checked against the planner's own windows
+  R.kinds = {}; R.winBad = []; R.armedBad = 0; R.leaks = 0; R.typingNear = 0; R.checked = new WeakSet(); R.gatesSeen = new WeakSet();
+  const STRETCH = o => o.type === 'move' || o.car || o.type === 'power' || o.kind === 'wisp';   // the stretch's pieces (kind 'wisp': a stretch's wisps)
+  const span = o => [o.from, o.to];   // the span the planner gave each piece (src/moves.js stretchPieces)
+  const hitsWin = (o, g) => { const [a, b] = NRmoves.win(g), [f, t] = span(o); return !(t < a || f > b); };
+  R.moveCheck = () => {
+    const gates = NR.objs.filter(o => o.type === 'gate').map(o => o.gate);
+    for (const o of NR.objs) if (STRETCH(o) && !R.checked.has(o)) { R.checked.add(o); for (const g of gates) if (hitsWin(o, g)) R.winBad.push(`${o.kind} at ${Math.round(o.d)} m in the window of the fork at ${Math.round(g.d)} m`); }
+    for (const g of gates) if (!R.gatesSeen.has(g)) { R.gatesSeen.add(g); for (const o of NR.objs) if (STRETCH(o) && R.checked.has(o) && hitsWin(o, g)) R.winBad.push(`${o.kind} at ${Math.round(o.d)} m in the window of the fork at ${Math.round(g.d)} m (seen after)`); }
+    const a = NR.activeFork; if (a && !a.resolved) for (const o of NR.objs) if ((o.type === 'move' || o.car) && !o.hit && o.d > NR.dist && o.d < a.d) R.armedBad++;
+    const typing = document.activeElement && document.activeElement.classList.contains('wgap');   // the field has the keys: nothing to jump or duck may be near
+    if (typing && NR.objs.some(o => (o.type === 'move' || o.car) && !o.hit && o.d > NR.dist && o.d - NR.dist < 40)) R.typingNear++;
+    for (const o of NR.objs) if (o.hit && !o.__k && o.kind) { o.__k = 1; const k = o.kind + (o.result ? ' ' + o.result : o.type === 'obstacle' || o.type === 'puddle' || o.type === 'move' ? ' hit' : ''); R.kinds[k] = (R.kinds[k] || 0) + 1; }
   };
   R.each = () => {
     R.frame++; __vt.tick(1 / 60);
     if (write) R.typist();
+    R.moveCheck();
     for (const o of NR.objs) if (o.hit && !o.__n && o.type) { o.__n = 1; R.hits[o.type] = (R.hits[o.type] || 0) + 1; }   // what the bike met: wisps, obstacles, puddles
     // the learning core: lamp lost on a frame that began and ended on review road, or began under the why card
     const d = NR.lamp - R.lamp, rev = !!NR.onReview, why = NR.whyT > 0;
@@ -223,13 +251,15 @@ function rideResult() {
     words: (() => { const w = NR.wordsBack || [], i = window.NRwords ? NRwords() : {}; return { right: w.length, lit: w.filter(x => x && x.relight && x.lamp).length, signs: w.filter(x => x && x.relight && !x.lamp).length,
       flared: w.filter(x => x && !x.relight).length, none: w.filter(x => !x).length, lamps: i.lamps, lampsLit: i.lampsLit, shopSigns: i.signs, shopSignsLit: i.signsLit }; })(),
     checkpoint: NR.cp ? { at: Math.round(NR.cp.d), afterDelivery: NR.cp.at, passed: NR.cp.passed, deliveredAtStop: NR.cp.deliveredAt, restarted: NR.cp.used, diedAt: Math.round(NR.cp.restartAt) } : null,
-    bag: { carried: Object.keys(NR.carry).filter(k => NR.carry[k]), used: NR.itemLog, treatsCaught: NR.treatsN, deadHit: R.zHits, steppedAside: R.asides, wisps: R.wisps,
+    bag: { carried: Object.keys(NR.carry).filter(k => NR.carry[k] && !NR.itemLog.some(u => u.picked && u.id === k)), used: NR.itemLog.filter(u => !u.picked), treatsCaught: NR.treatsN, deadHit: R.zHits, steppedAside: R.asides, wisps: R.wisps,
       cribNoted: [...NR.noted].filter(([k, v]) => v.crib).map(([k, v]) => ({ key: k, nl: v.nl, record: NRsave().items[k] })), inv: NRsave().inv, purse: NRsave().purse },
     write: (() => { const L = R.wlog || []; return { forks: L.length, right: L.filter(t => t.f.wv && t.f.wv.verdict === 'right').length, typo: L.filter(t => t.f.wv && t.f.wv.verdict === 'typo').length,
       wrong: L.filter(t => t.f.wv && !t.f.wv.ok).length, sent: L.filter(t => t.sentAt >= 0).length, late: L.filter(t => t.sentAt < 0).length,
       kinds: L.reduce((o, t) => (o[t.kind] = (o[t.kind] || 0) + 1, o), {}),
       log: L.map(t => ({ kind: t.kind, typed: t.text, right: t.f.o[t.f.a], verdict: t.f.wv ? t.f.wv.verdict : 'not judged', sent: t.sentAt >= 0, secs: t.sentAt >= 0 ? Math.round((t.sentAt - t.at) / 6) / 10 : null, budget: t.f.budget ? Math.round(t.f.budget * 10) / 10 : null })) }; })(),
     hits: R.hits,
+    moves: { stretches: NR.moves.stretches, dropped: NR.moves.dropped, tried: NR.moves.tried, cleared: NR.moves.cleared, hit: NR.moves.hit, kinds: R.kinds, winBad: R.winBad, armedBad: R.armedBad,
+      conflicts: (window.__moveLog || '').length, leaks: R.leaks, typingNear: R.typingNear, found: NR.itemLog.filter(u => u.picked).map(u => u.id + ' at ' + u.at + ' m'), used: NR.itemLog.filter(u => !u.picked && u.id === 'clogs').length },
     title: $('sumtitle').textContent, stars: $('stars').textContent, score: NR.score, cents: NR.cents, mistakes: NR.mistakes.length,
     summaryShown: $('summary').style.display === 'flex', errBox: $('err').textContent.trim(), timersLeft: __vt.pending(),
     save: { ride: NRsave().ride, items: Object.keys(NRsave().items).length, rules: Object.keys(NRsave().rules).length, stored: (localStorage.getItem('nachtrit.save') || '').length,
@@ -262,7 +292,7 @@ async function rideLevel(browser, base, id) {
   const r0 = await page.evaluate(() => { document.querySelectorAll('img').forEach(i => { if (i.style.zIndex === '1') i.remove(); }); return { mode: NR.mode, level: NR.deliveriesTotal }; });
   if (r0.mode !== 'intro') errors.push(`harness: level ${id} did not start (mode ${r0.mode})`);
   await page.evaluate(async () => { eval(await (await fetch('qa/lampbot.js')).text()); });
-  await page.evaluate(rideSetup, { collect: opt.collect, miss, draw: opt.draw, shots: opt.shots, dieAfterStop: opt.dieAfterStop, carry: opt.carry, noDodge: opt.noDodge, write: opt.write, typist: opt.typist, think: opt.think, cps: opt.cps });
+  await page.evaluate(rideSetup, { collect: opt.collect, miss, draw: opt.draw, shots: opt.shots, dieAfterStop: opt.dieAfterStop, carry: opt.carry, noDodge: opt.noDodge, noMoves: opt.noMoves, write: opt.write, typist: opt.typist, think: opt.think, cps: opt.cps });
   let st, chunks = 0, maxMs = 0, evalMax = 0; const evalMs = [], shots = [];
   do {
     const e0 = Date.now();
@@ -291,14 +321,15 @@ if (opt.carry.some(id => !['stroop', 'bell', 'treats', 'crib'].includes(id))) { 
 const browser = opt.gpu
   ? await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--headless=new', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl'] })
   : await chromium.launch({ headless: true, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-console.log(`ride: ${base} | ${opt.gpu ? 'GPU (Chrome)' : 'SwiftShader'} | seed ${opt.seed} | ${opt.collect ? 'collects wisps' : 'ignores wisps'}${opt.miss ? ` | misses every ${opt.miss}th fork` : ''}${opt.teach ? ' | first ride' : ''}${opt.carry.length ? ` | carries ${opt.carry.join(', ')}` : ''}${opt.noDodge ? ' | does not dodge' : ''} | chunk ${opt.chunk} frames${opt.draw ? ', drawn' : ''}`);
+console.log(`ride: ${base} | ${opt.gpu ? 'GPU (Chrome)' : 'SwiftShader'} | seed ${opt.seed} | ${opt.collect ? 'collects wisps' : 'ignores wisps'}${opt.miss ? ` | misses every ${opt.miss}th fork` : ''}${opt.teach ? ' | first ride' : ''}${opt.carry.length ? ` | carries ${opt.carry.join(', ')}` : ''}${opt.noDodge ? ' | does not dodge' : ''}${opt.noMoves ? ' | no jumps or ducks' : ''} | chunk ${opt.chunk} frames${opt.draw ? ', drawn' : ''}`);
 const results = [];
 let fail = 0;
 try {
   for (const id of levels) {
     const r = await rideLevel(browser, base, id);
     results.push(r);
-    const restarted = !!(r.checkpoint && r.checkpoint.restarted), died = r.result !== 'home' || restarted, bad = r.errors.length || !r.summaryShown || (died && opt.collect && !opt.miss && !opt.dieAfterStop);   // a restart at the bus stop is a death too
+    const mv = r.moves, moveBad = mv.winBad.length + mv.armedBad + mv.conflicts + mv.leaks + mv.typingNear;   // phase 7: the window rule and the keys, must all be 0
+    const restarted = !!(r.checkpoint && r.checkpoint.restarted), died = r.result !== 'home' || restarted, bad = r.errors.length || !r.summaryShown || moveBad || (died && opt.collect && !opt.miss && !opt.dieAfterStop && !opt.noMoves);   // a restart at the bus stop is a death too
     if (opt.keep) {
       const sv = r.save; console.log(`    save: ride ${sv.ride}, ${sv.items} items and ${sv.rules} rules in the learner model, nachtrit.save ${sv.stored} bytes`);
       for (const d of sv.due) console.log(`      review fork from L${d.level}, box ${d.box}, tag "${d.tag}", ${d.result || 'not ridden'}: ${d.nl}`);
@@ -311,6 +342,10 @@ try {
       console.log(`    bag: carried ${b.carried.join(', ') || 'nothing'}; used ${b.used.map(u => u.id + ' at ' + u.at + ' m').join(', ') || 'nothing'}; dead hit ${b.deadHit}, stepped aside ${b.steppedAside}; wisps caught ${b.wisps}, ${b.treatsCaught} from the lane beside; purse ${f(b.purse)}`);
       for (const u of b.used.filter(u => u.id === 'crib')) console.log(`      crib note on "${u.nl}": ${u.text}`);
       for (const c of b.cribNoted) console.log(`      noted as seen with the crib: ${c.nl} -> [${c.record}]`); }
+    { const kinds = Object.entries(mv.kinds).sort().map(([k, n]) => `${k} ${n}`).join(', ');
+      console.log(`    moves: ${mv.stretches} stretches (${mv.dropped} dropped by the window rule); barriers and bars ${mv.cleared} of ${mv.tried} clean, ${mv.hit} hit; met: ${kinds || 'nothing'}`);
+      console.log(`    power-ups found: ${mv.found.join(', ') || 'none'}; clogs used ${mv.used}; in a window ${mv.winBad.length}, ahead inside an armed window ${mv.armedBad}, up meant go ${mv.conflicts}, keys leaked from the field ${mv.leaks}, frames typing with a move or car within 40 m ${mv.typingNear}${moveBad ? '  FAIL' : ''}`);
+      for (const x of mv.winBad.slice(0, 5)) console.log('      ' + x); }
     { const w = r.words; if (w) console.log(`    words back: ${w.right} right answers, ${w.lit} lit a dark lamp, ${w.signs} gave a shop sign its word, ${w.flared} flared a lit lamp, ${w.none} found nothing in range; street now ${w.lampsLit}/${w.lamps} lamps, ${w.shopSignsLit}/${w.shopSigns} signs`); }
     const Ln = r.learn;
     if (Ln.whyCards || Ln.returns) {

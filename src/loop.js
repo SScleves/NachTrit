@@ -16,11 +16,13 @@ import { LAMP_CONE_MAT, LAMP_HALO_MAT, LAMP_POOL_MAT, LAMP_STREAK_MAT, PG, WIN_G
 import { skyBands, tintFar } from './backdrop.js?v=47';
 import { scenery, sceneryPlace, theme, wieven } from './scenery.js?v=47';
 import { modelsReady } from './models.js?v=47';
-import { beam, bike, drawFace, faceState, follower, mountPassenger, rackGhost, riderTick, setFace, setFaceState } from './rider.js?v=47';
+import { beam, bike, drawFace, faceState, follower, mountPassenger, rackGhost, rider, riderTick, setFace, setFaceState } from './rider.js?v=47';
 import { bigSign, G, signpost } from './signs.js?v=47';
 import { ghostFigure } from './cast.js?v=47';
 import { cart, fence, puddle, roadArrow, TEACH_HALO_MAT, wisp } from './zombies.js?v=47';
-import { BASE, L, LANE_X, MAXS, nightDepth, S, setFlag } from './state.js?v=47';
+import { hazardsWarm } from './hazards.js?v=47';
+import { CAR, crossing, DUCK, duckK, JUMP, jumpY } from './moves.js?v=47';
+import { BASE, flag, L, LANE_X, MAXS, nightDepth, S, setFlag } from './state.js?v=47';
 import { plan, signFrac } from './plan.js?v=47';
 import { wordsTick } from './words.js?v=47';
 import { card, endWhy, fareRow, flash, forkCard, gap, say, setToastT, showCard, toast, toastT } from './hud.js?v=47';
@@ -35,8 +37,8 @@ import { openMap, openTown, towns } from './map.js?v=47';
 import { die, lampHinted, levelDone, passStop, resolveFork, restartFromStop, setLampHinted, showSummary, start } from './flow.js?v=47';
 import { levelOf } from './book.js?v=47';
 import { payTikkie } from './wallet.js?v=47';
-import { bellRings, TREATS, treatsPull, treatsReach } from './items.js?v=47';
-import { bagTick, ringBell, stepAside, treatsCaught, useStroop } from './shop.js?v=47';
+import { bellRings, COFFEE, TREATS, treatsPull, treatsReach, TULIP } from './items.js?v=47';
+import { bagTick, powersTick, ringBell, stepAside, takePower, treatsCaught, useClogs, useStroop, working } from './shop.js?v=47';
 import './debug.js?v=47';   // keeps the order the game's code runs in
 
 let frameAcc = 0, frameN = 0, rideFrames = 0;
@@ -44,6 +46,7 @@ let frameAcc = 0, frameN = 0, rideFrames = 0;
 // ---------- warm-up: compile every material variant once so nothing stalls mid-ride ----------
 function warmUp() {
   const tmp = [signpost('warm'), bigSign('warm'), ghostFigure(), fence(), cart(), puddle(), wisp(), roadArrow(), new THREE.Sprite(TEACH_HALO_MAT)];
+  tmp.push(...hazardsWarm());   // phase 7's pieces, made in ownDraws (the seeded road does not move)
   tmp.forEach(o => { o.position.set(0, -50, -5); scene.add(o); });
   follower.visible = true;
   if (!NODES) renderer.compile(scene, camera);
@@ -65,6 +68,7 @@ function update(dt) {
     if (S.introT > 3.6) { S.mode = 'ride'; if (S.dawnCard) { dawnCard(S.dawnCard); S.dawnCard = null; } else if (S.introLine) { say(S.introLine[0], 'good', S.introLine[1], 4); speak(S.introLine[0]); S.introLine = null; } else say(L ? L.mission.where : 'Ride through the right sign.', 'good', null, 2.2); }   // introLine: after a restart at the bus stop
   }
   if (S.mode === 'dying') {
+    if (S.jumpT >= 0 || S.duckT >= 0) { S.jumpT = S.duckT = -1; bike.position.y = 0; rider.move(0, 0); }   // he comes down off a jump, up out of a duck
     if (S.dieT >= 10) return;
     S.dieT += dt; const k = smooth(clamp(S.dieT / 1.6, 0, 1));
     camera.position.set(lerp(camera.position.x, 0, 0.1), lerp(3.2, 1.6, k), lerp(7, 2, k));
@@ -87,13 +91,17 @@ function update(dt) {
   if (riding) {
     S.slow = lerp(S.slow, S.slowTarget, dt * 3);
     if (!L || L.ramp) S.speed = clamp(S.speed + dt * 0.08, BASE, MAXS);      // slow ramp with time
-    const v = S.speed * S.slow * (S.stumble > 0 ? 0.6 : 1) * hillK;
+    const atFork = !!S.activeFork || S.whyT > 0;
+    S.slowMo = working('tulip') && !atFork ? TULIP.k : 1;   // the tulip (phase 7): the world runs slow between forks, never at one
+    powersTick(dt, atFork);
+    const v = S.speed * S.slow * (S.stumble > 0 ? 0.6 : 1) * hillK * S.slowMo;
     S.dist += v * dt;
     if (S.reviewRoad.length) { S.onReview = onReviewRoad(S.reviewRoad, S.dist); if (S.onReview) S.reviewM += v * dt; }   // the road a returned item added
+    S.onMove = S.moveRoad.length > 0 && onReviewRoad(S.moveRoad, S.dist); if (S.onMove) S.moveM += v * dt;   // a stretch of phase 7: its metres do not bring the dawn nearer, nor drain the lamp
     // reading costs little lamp: while a fork is armed the drain scales with the speed against cruise (0.85), so slowing to read is cheap; nothing while the first gate holds,
     // on review road, or while the why card is up
-    const readK = lampReadK(S.held || S.onReview || S.whyT > 0, S.activeFork && L, S.slow);
-    S.lamp -= lampLoss(dt, readK, L, S.speed, nightDepth());
+    const readK = lampReadK(S.held || S.onReview || S.whyT > 0 || S.onMove, S.activeFork && L, S.slow);
+    S.lamp -= lampLoss(dt * S.slowMo, readK, L, S.speed, nightDepth());
     S.lampMin = Math.min(S.lampMin, S.lamp);
     S.stumble = Math.max(0, S.stumble - dt * 1.5);
     if (S.lamp <= 0 && !useStroop()) { S.lamp = 0; die(); return; }   // a stroopwafel in the bag puts half a lamp back, once (src/shop.js)
@@ -108,8 +116,11 @@ function update(dt) {
   S.lean = lerp(S.lean, clamp(dx * 0.6, -1, 1), dt * 8);
   bike.position.x = S.x; bike.rotation.z = -S.lean * 0.4; bike.rotation.y = -S.lean * 0.15; bike.rotation.x = Math.atan(S.grade) * 0.85;
   bike.position.y = (S.stumble > 0 ? Math.sin(S.t * 40) * 0.05 * S.stumble : 0) + Math.sin(S.t * 6) * 0.01;
+  // the jump and the duck (phase 7, src/input.js starts them): their clocks run in the world's time, the rider API poses him
+  if (riding) { const mt = dt * (S.slowMo || 1); if (S.jumpT >= 0 && (S.jumpT += mt) > JUMP.dur) S.jumpT = -1; if (S.duckT >= 0 && (S.duckT += mt) > DUCK.dur) S.duckT = -1; }
+  if (riding || S.mode === 'intro') rider.move(jumpY(S.jumpT), duckK(S.duckT));
   if (rackGhost) rackGhost.position.y = 0.5 + Math.sin(S.t * 3) * 0.04;
-  riderTick(S.speed * S.slow * hillK * dt * 1.4, dt);
+  riderTick(S.speed * S.slow * hillK * (S.slowMo || 1) * dt * 1.4, dt);
   if (faceState.name && S.t > faceState.until) { setFaceState({ name: '', until: 0, look: 0 }); drawFace('deadpan'); }
   if (!faceState.name && riding && S.t > (S.nextGlance || 0)) { S.nextGlance = S.t + rnd(6, 11); setFace('deadpan', 1.4); }
   const headTarget = faceState.look ? Math.PI * 0.9 : (S.activeFork ? S.lean * 0.3 : Math.sin(S.t * 0.7) * 0.15);
@@ -147,7 +158,7 @@ function update(dt) {
   if (theme.canal) updateRibbon(waterRib, theme.canal * (ROAD_W / 2 + 1.2 + 13), theme.waterY != null ? theme.waterY : -0.6, scroll, 6, true);
   if (hills) { const lx = ROAD_W / 2 + KERB_W + verge.w + 30; updateRibbon(landL, -lx, (theme.groundY || 0) - 0.02, scroll, 8); updateRibbon(landR, lx, (theme.groundY || 0) - 0.02, scroll, 8); }
   // scenery
-  const adv = riding ? S.speed * S.slow * hillK * dt : cine ? (S.cineSpeed || 0) * dt : 0;
+  const adv = riding ? S.speed * S.slow * hillK * (S.slowMo || 1) * dt : cine ? (S.cineSpeed || 0) * dt : 0;
   for (const o of scenery) {
     o.z += adv;
     if (o.mesh.userData.blades) o.mesh.userData.blades.rotation.z += o.mesh.userData.spin * dt;
@@ -171,11 +182,18 @@ function update(dt) {
   if (aurora.visible) { aurora.position.set(camera.position.x, 0, camera.position.z); aurora.material.map.offset.x = S.t * 0.0035; aurora.material.opacity = aurora.userData.k * (0.6 + 0.4 * Math.sin(S.t * 0.31) * Math.sin(S.t * 0.13 + 1.3)); }   // the curtains drift and breathe
 
   // objects
-  let nearestGate = null;
+  let nearestGate = null, moveD = Infinity;
   for (const o of S.objs) {
+    if (o.car && !o.hit && riding) {   // a car (phase 7): it starts to drive at the bike when he comes near, at the world's pace, and parks at its stretch's start
+      if (!o.car.awake && o.d - S.dist < CAR.wake) o.car.awake = true;
+      if (o.car.awake) o.d = Math.max(o.car.stopAt, o.d - CAR.speed * S.slow * S.slowMo * dt);
+    }
     const z = S.dist - o.d;
+    if ((o.type === 'move' || o.car) && !o.hit && z < 0 && o.d < moveD) moveD = o.d;   // the nearest jump, duck or car ahead (the why card stops short of it)
     if (o.mesh) {
       o.mesh.position.z = z; o.mesh.position.x = o.bx + bend(z);
+      if (o.type === 'power' && !o.hit) o.mesh.position.y = 1.1 + Math.sin(S.t * 2.4 + o.d) * 0.14;
+      if (o.type === 'wisp' && !o.hit && riding && working('coffee') && z > -COFFEE.reach) o.mesh.position.x += (S.x + bend(z) - o.mesh.position.x) * treatsPull(z * TREATS.pull / COFFEE.reach);   // the coffee: every wisp near him drifts in
       if (o.type === 'wisp' && !o.hit) { o.mesh.position.y = 1.0 + Math.sin(S.t * 3 + o.d) * 0.15; const u = o.mesh.userData; if (u.refl) { u.refl.position.y = 0.04 - o.mesh.position.y; const p = 1.85 + Math.sin(S.t * 5 + o.d * 1.7) * 0.22; u.halo.scale.set(p, p, 1); } }
       if (o.type === 'passenger') { o.mesh.position.y = 0.15 + Math.sin(S.t * 1.5 + o.d) * 0.08; o.mesh.rotation.y = Math.atan2(S.x - o.mesh.position.x, -z) + Math.PI; }
       if (o.zombie && !o.hit) o.mesh.rotation.z = Math.sin(S.t * (o.mesh.userData.lean || 1)) * 0.08;
@@ -194,10 +212,18 @@ function update(dt) {
     // collisions at the bike
     const pz = o.pz === undefined ? z : o.pz; o.pz = z;
     if (S.carry.bell === 1 && !o.hit && bellRings(S.carry.bell, !!o.zombie, o.lane, S.lane, z)) ringBell(o);   // the louder bell: the dead step aside once
-    const beside = o.type === 'wisp' && S.carry.treats && treatsReach(S.carry.treats, o.lane, S.lane);   // the dog treats reach the lane beside the bike
-    if (!o.hit && z > -0.9 && pz < 0.9 && (o.lane === S.lane || beside)) {
-      if (o.type === 'wisp') { o.hit = true; o.mesh.visible = false; S.lamp = clamp(S.lamp + TUNE.wisp, 0, 100); S.speed = clamp(S.speed + 0.15, BASE, MAXS); chime(true); if (beside) treatsCaught(); }
+    const pulled = o.type === 'wisp' && working('coffee') && z > -COFFEE.reach;   // the coffee: a wisp in any lane comes to him
+    const beside = o.type === 'wisp' && !pulled && S.carry.treats && treatsReach(S.carry.treats, o.lane, S.lane);   // the dog treats reach the lane beside the bike
+    if (o.type === 'move' && !o.hit && pz < 0 && z >= 0) { crossMove(o); continue; }   // the barrier or the bar across the road (phase 7)
+    const half = o.half || 0.9;   // a car is longer than a fence
+    if (!o.hit && z > -half && pz < half && (o.lane === S.lane || beside || pulled)) {
+      const air = (o.kind === 'fence' || o.kind === 'puddle') && S.jumpT >= 0;   // in the air over a fence or a puddle: what counts is where he crosses it
+      if (air && z < 0) {}
+      else if (air && crossing(o.kind, S.jumpT, S.duckT) === 'jumped') { o.hit = true; o.result = 'jumped'; }
+      else if (o.type === 'wisp') { o.hit = true; o.mesh.visible = false; S.lamp = clamp(S.lamp + TUNE.wisp, 0, 100); S.speed = clamp(S.speed + 0.15, BASE, MAXS); chime(true); if (beside) treatsCaught(); }
+      else if (o.type === 'power') { o.hit = true; o.result = 'taken'; o.mesh.visible = false; chime(true); takePower(o.kind); }
       else if (o.type === 'puddle') { o.hit = true; S.speed = clamp(S.speed - 2, BASE, MAXS); S.stumble = 0.6; }
+      else if (o.type === 'obstacle' && !o.forkFence && useClogs(o.kind)) { o.hit = true; o.result = 'clogs'; thump(0.4); if (o.zombie) o.mesh.rotation.z = 1.2; }   // the clogs took it (phase 7)
       else if (o.type === 'obstacle') {
         o.hit = true; S.stumble = 1; flash('#000', 0.6); thump(0.8);
         const hurt = S.onReview ? 0 : 1;   // review never kills: on review road a hit costs no lamp (a zombie bike can drift onto it from the road after)
@@ -272,6 +298,7 @@ function update(dt) {
     S.whyT -= dt;
     let k = L ? L.forkSlow : 0.55;
     if (nearestGate) k = Math.min(k, Math.max(0, nearestGate.d - S.dist - nearestGate.gate.legD - 1) / 12);
+    if (moveD < Infinity) k = Math.min(k, Math.max(0, moveD - S.dist - 7) / 12);   // and short of a barrier, a bar or a car: up ends the card first, then up jumps
     S.slowTarget = k;
     if (S.whyT <= 0) endWhy();
   }
@@ -283,6 +310,7 @@ function update(dt) {
       S.objs.splice(i, 1); }
   }
 
+  if (riding && moveD < Infinity && !(S.whyT > 0)) moveHint(moveD);
   // chase camera: pull back with speed, dolly zoom at forks
   if (riding) {
     const sn = S.speedNorm, fz = S.forkZoom;
@@ -312,6 +340,28 @@ function update(dt) {
   bagTick();   // the bag pill: the crib note lights up at a fork that has one
 }
 
+// ---------- the moves (phase 7) ----------
+// the barrier or the bar under the bike: cleared by the move it needs at the moment he crosses it (src/moves.js crossing), or a
+// hit that the clogs may take; a clean one the first time teaches it for good (flag jump or duck)
+function crossMove(o) {
+  const res = crossing(o.kind, S.jumpT, S.duckT); o.hit = true; o.result = res; S.moves.tried++;
+  if (res !== 'hit') { S.moves.cleared++; setFlag(o.kind === 'bar' ? 'duck' : 'jump', 1); return; }
+  if (useClogs(o.kind)) { o.result = 'clogs'; thump(0.4); return; }
+  S.moves.hit++; S.stumble = 1; flash('#000', 0.6); thump(0.8); setFace('ouch', 1.5);
+  S.lamp = clamp(S.lamp - (S.onReview ? 0 : 6), 0, 100); S.speed = BASE;
+  o.mesh.rotation.x = o.kind === 'bar' ? -0.35 : -1.2;   // the barrier goes over, the bar swings up
+  say('Au.', 'bad', o.kind === 'bar' ? (TOUCH ? 'Swipe down to duck under the bar.' : '↓ or S to duck under the bar.') : (TOUCH ? 'Swipe up to jump the barrier.' : '↑ or W to jump the barrier.'), 1.8);
+}
+// the first barrier and the first bar of a ride, until he has cleared one of each once: a word of warning 2.5 s ahead
+function moveHint(d) {
+  let o = null; for (const q of S.objs) if (q.d === d && q.type === 'move') { o = q; break; }
+  if (!o) return;
+  const k = o.kind === 'bar' ? 'duck' : 'jump';
+  if (flag(k) || S.moves.taught[k] || (d - S.dist) > Math.max(S.speed, 1) * 2.5) return;
+  S.moves.taught[k] = 1;
+  if (k === 'jump') say('Springen.', 'good', TOUCH ? 'Swipe up: between forks, up jumps.' : '↑ or W: between forks, up jumps.', 2.2);
+  else say('Bukken.', 'good', TOUCH ? 'Swipe down to duck.' : '↓ or S to duck.', 2.2);
+}
 // a dawn ride's card (phase 5 item 2): the town's rumour, resolved as far as it ever will be. It stays up until the first fork's card
 function dawnCard(t) {
   showCard(`Dawn · ${t.name}`, `${t.rumour || ''} Still unconfirmed.`, `<i>${t.rumourNl || ''}</i> Nog steeds niet bevestigd.`, '');

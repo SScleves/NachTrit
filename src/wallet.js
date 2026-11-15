@@ -1,5 +1,6 @@
 // The wallet during a ride: what the passenger says when paying (fares.js has the amounts and the words), settling a ride on
 // its last fork, tips for clean rides in a row, refusals, the wallet's float-up and the zombie's Tikkie.
+import { FLAG } from './items.js?v=47';
 import { $, FARES, pick } from './engine.js?v=47';
 import { L, S } from './state.js?v=47';
 import { card, cardSeq, hideCard } from './hud.js?v=47';
@@ -13,6 +14,8 @@ function paidLine(cents, tip) {   // 'Alsjeblieft. Twee euro dertig.' plus the t
   const w = FARES.euroToWords(handed(cents, tip) / 100).replace(/^één/, 'eén');
   return w ? 'Alsjeblieft. ' + w.charAt(0).toUpperCase() + w.slice(1) + '.' + (tip ? ' ' + tip : '') : '';
 }
+// the flag power-up (phase 7): while it works a fare is paid twice over, and the passenger names what he hands over
+const fareNow = cents => S.carry && S.carry.flag === 3 ? cents * FLAG.k : cents;
 // the last fork of a ride settles the money: full or part pay, or a refusal; returns the toast line, what is said and the refusal
 function settleRide(fork) {
   const st = fork.st, nl = fork.entry.nl; S.riding = null;
@@ -21,8 +24,8 @@ function settleRide(fork) {
   if (S.wrongRow >= 3) { S.missed += st.fare; return { line: '', voice: [nl], refused: '' }; }   // the death on the next frame owns this moment
   if (pay > 0) {
     S.missed += st.fare - pay;
-    const tip = payFare(pay, st.wrong === 0);
-    return { line: paidLine(pay, tip), voice: quiet ? [nl] : [nl, FARES.euroToWords(handed(pay, tip) / 100), tip], refused: '' };
+    const paid = fareNow(pay), tip = payFare(paid, st.wrong === 0);
+    return { line: paidLine(paid, tip), voice: quiet ? [nl] : [nl, FARES.euroToWords(handed(paid, tip) / 100), tip], refused: '' };
   }
   const r = refuse(st);
   return { line: '', voice: quiet ? [nl] : [nl, r], refused: r };
@@ -58,4 +61,4 @@ function payTikkie() {
   const p = $('walletpill'); p.classList.add('shake'); setTimeout(() => p.classList.remove('shake'), 400);
 }
 
-export { handed, paidLine, payFare, payTikkie, settleRide, whyLine };
+export { fareNow, handed, paidLine, payFare, payTikkie, settleRide, whyLine };

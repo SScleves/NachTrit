@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
-import { ITEMS, CONSUMABLES, MAX_OWN, rideWorth, priceOf, itemOf, buy, carryFrom, carrying, STROOP, stroopSaves, BELL, bellRings, bellSide,
+import { ITEMS, SHOP_ITEMS, CONSUMABLES, MAX_OWN, rideWorth, priceOf, itemOf, buy, carryFrom, carrying, STROOP, stroopSaves, BELL, bellRings, bellSide,
   TREATS, treatsReach, treatsPull, hasForm, cribText, cribSecs } from '../../src/items.js';
 import { noteItem, noteSeen } from '../../src/learn.js';
 import { emptySave } from '../../src/save.js';
@@ -39,8 +39,9 @@ test('buy: the purse pays, the bag fills, the Tikkie sets save.flags.tikkie once
   assert.equal(buy(s, 'tikkie', 36800).why, 'paid'); assert.equal(s.purse, 1e6 - 36800);
 });
 test('the bag: one of each owned rides along, nothing when nothing is owned', () => {
-  assert.deepEqual(carryFrom({}), { stroop: 0, bell: 0, treats: 0, crib: 0 }); assert.equal(carrying(carryFrom({})), false);
-  assert.deepEqual(carryFrom({ stroop: 3, crib: 1, tikkie: 1, later: 2 }), { stroop: 1, bell: 0, treats: 0, crib: 1 });
+  assert.deepEqual(carryFrom({}), { stroop: 0, bell: 0, treats: 0, crib: 0, clogs: 0 }); assert.equal(carrying(carryFrom({})), false);
+  assert.deepEqual(carryFrom({ stroop: 3, crib: 1, tikkie: 1, later: 2 }), { stroop: 1, bell: 0, treats: 0, crib: 1, clogs: 0 });
+  assert.deepEqual(carryFrom({ clogs: 2, tulip: 1 }), { stroop: 0, bell: 0, treats: 0, crib: 0, clogs: 1 }, 'phase 7: kept clogs ride along; a timed power-up is never kept');
   assert.equal(carrying({ stroop: 2 }), true, 'a spent item still shows, dimmed');
 });
 test('stroopwafel: half a lamp, once, never after three wrong in a row', () => {
@@ -102,6 +103,7 @@ test('learner model: an answer with the crib is seen, the box stays, never right
 });
 test('item text: Dutch names, no exclamation marks, every consumable has an icon and a description', () => {
   for (const it of ITEMS) { assert.ok(!/!/.test(it.nl + it.en), it.id); assert.ok(it.icon && it.en.length > 20, it.id); }
-  assert.deepEqual(ITEMS.map(i => i.nl), ['Een stroopwafel', 'Een hardere bel', 'Hondenkoekjes', 'Een spiekbriefje', 'Het Tikkie van één cent']);
+  assert.deepEqual(SHOP_ITEMS.map(i => i.nl), ['Een stroopwafel', 'Een hardere bel', 'Hondenkoekjes', 'Een spiekbriefje', 'Het Tikkie van één cent'], 'the shop sells what Santi approved, nothing more');
+  assert.deepEqual(ITEMS.filter(i => i.road).map(i => i.nl), ['Een tulp', 'Klompen', 'Een kop koffie', 'Een vlaggetje'], 'phase 7: the power-ups are found on the road');
   assert.equal(itemOf('tikkie').flag, 'tikkie', 'the Amsterdam ending reads save.flags.tikkie');
 });

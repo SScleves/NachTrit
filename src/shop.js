@@ -4,7 +4,7 @@
 // drift in) and the crib note (H or a tap on the bag at a fork: the rule on the card, and the answer does not count as known).
 // The rules and numbers are pure, in src/items.js. Nothing here draws a random number or makes a three.js object, so a ride
 // that carries nothing is the same to the frame (qa/ride.mjs). src/loop.js and src/flow.js call in through the hub.
-import { BELL, bellSide, carrying, CONSUMABLES, cribSecs, cribText, ITEMS, itemOf, MAX_OWN, priceOf, STROOP, stroopSaves, buy } from './items.js?v=47';
+import { BAG, BELL, bellSide, carrying, clogsTake, cribSecs, cribText, itemOf, MAX_OWN, pickUp, powerTick, priceOf, SHOP_ITEMS, STROOP, stroopSaves, buy, TIMED } from './items.js?v=47';
 import { $, FARES } from './engine.js?v=47';
 import { LANE_X, persist, S, SAVE } from './state.js?v=47';
 import { setFace } from './rider.js?v=47';
@@ -61,19 +61,50 @@ function useCrib() {
 }
 addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && S.mode === 'ride') { useCrib(); e.preventDefault(); } });
 
-// the bag pill in the HUD: one icon per item carried, dim once spent, lit while it works; the crib note pulses with its key
-// while a fork that has one is up. Phase 7's power-ups join here: an entry in ITEMS and a state in S.carry
-const BAG_ORDER = CONSUMABLES;
+// ---------- the power-ups (phase 7, BACKLOG A3; the rules in src/items.js) ----------
+// Picked up on the road (src/loop.js): the clogs go into the bag and the save and wait for a hit; the tulip, the coffee and the
+// flag work at once for their seconds (S.carryT), which the pill counts down. Nothing here draws a random number.
+const PICK_LINE = {
+  tulip: ['Rustig aan.', 'Slow motion between forks, 6 s.'],
+  clogs: ['Klompen aan.', 'The next hit costs nothing.'],
+  coffee: ['Eerst koffie.', 'The wisps in every lane come to you, 8 s.'],
+  flag: ['De vlag kan uit.', 'Double fares for 20 s.'],
+};
+function takePower(id) {
+  const r = pickUp(id, S.carry[id] || 0, S.carryT[id] || 0);
+  S.carry[id] = r.state; S.carryT[id] = r.left;
+  if (r.keep) { SAVE.inv[id] = Math.min(MAX_OWN, (SAVE.inv[id] || 0) + 1); persist(); }
+  S.itemLog.push({ id, at: Math.round(S.dist), picked: true });
+  const l = PICK_LINE[id]; if (l) say(l[0], 'good', l[1], 2);
+  drawBag();
+}
+// the seconds of the timed ones run down; the tulip waits while a fork is up. At 0 the icon dims (used)
+function powersTick(dt, atFork) {
+  for (const id of TIMED) if (S.carry[id] === 3) { S.carryT[id] -= powerTick(id, dt, atFork); if (S.carryT[id] <= 0) { S.carryT[id] = 0; S.carry[id] = 2; } }
+}
+const working = id => S.carry && S.carry[id] === 3;
+// a hit: the clogs take it when he has them (src/items.js clogsTake). true: nothing happens to him
+function useClogs(kind) {
+  if (!S.carry || !clogsTake(S.carry.clogs, kind)) return false;
+  spend('clogs', 2, { obstacle: kind });
+  say('Dat voelde ik op mijn klompen aan.', 'good', 'Saw that coming. The clogs took the hit.', 2.4);
+  return true;
+}
+
+// the bag pill in the HUD: one icon per item carried, dim once spent, lit while it works, with the seconds left on a timed
+// power-up; the crib note pulses with its key while a fork that has one is up
+const BAG_ORDER = BAG;
 let bagKey = '';
 function drawBag() {
-  const c = S.carry || {}, g = c.crib === 1 ? cribGate() : null, offer = !!(g && cribFor(g));
-  const key = BAG_ORDER.map(id => c[id] || 0).join('') + (offer ? 'o' : '');
+  const c = S.carry || {}, g = c.crib === 1 ? cribGate() : null, offer = !!(g && cribFor(g)), T = S.carryT || {};
+  const secs = id => c[id] === 3 && T[id] > 0 ? Math.ceil(T[id]) : 0;
+  const key = BAG_ORDER.map(id => (c[id] || 0) + ':' + secs(id)).join(',') + (offer ? 'o' : '');
   if (key === bagKey) return; bagKey = key;
   const pill = $('bagpill'); pill.hidden = !carrying(c);
   $('bag').innerHTML = BAG_ORDER.filter(id => c[id]).map(id => {
-    const it = itemOf(id), st = c[id], on = id === 'crib' && offer;
-    const tip = `${it.nl}${st === 2 ? ' (used)' : st === 3 ? ' (working)' : ''}`;
-    return `<i class="s${st}${on ? ' offer' : ''}" title="${esc(tip)}" aria-label="${esc(tip)}">${it.icon}${on ? `<b>${TOUCH ? 'tap' : 'H'}</b>` : ''}</i>`;
+    const it = itemOf(id), st = c[id], on = id === 'crib' && offer, s = secs(id);
+    const tip = `${it.nl}${st === 2 ? ' (used)' : st === 3 ? (s ? `, ${s} s left` : ' (working)') : ''}`;
+    return `<i class="s${st}${on ? ' offer' : ''}" title="${esc(tip)}" aria-label="${esc(tip)}">${it.icon}${on ? `<b>${TOUCH ? 'tap' : 'H'}</b>` : s ? `<b class="t">${s}</b>` : ''}</i>`;
   }).join('');
   pill.classList.toggle('offer', offer);
 }
@@ -111,7 +142,7 @@ function drawShop() {
   const tier = shopTier(), town = towns().filter(t => townOpen(t)).sort((a, b) => b.tier - a.tier)[0];
   $('sh_purse').innerHTML = `Purse <b>${FARES.fmtEuro(SAVE.purse || 0)}</b>`;
   $('sh_note').textContent = `Every fare you earn goes into the purse. Prices are what a ride pays in ${town ? town.name : 'the first town'}, the furthest town you have reached. What you own rides with you, one of each a ride, and is used only when it is needed.`;
-  $('sh_list').innerHTML = ITEMS.map(it => {
+  $('sh_list').innerHTML = SHOP_ITEMS.map(it => {
     const p = priceOf(it, tier, FARES.fareFor), have = SAVE.inv[it.id] || 0, paid = !!(it.once && it.flag && SAVE.flags[it.flag]);
     const full = !it.once && have >= MAX_OWN, short = (SAVE.purse || 0) < p;
     const btn = paid ? '<span class="paid">Paid</span>'
@@ -148,4 +179,4 @@ addEventListener('keydown', e => {
 shopLabel();
 window.NRshop = { open: openShop, buy: onBuy, price, tier: shopTier, crib: useCrib };   // qa
 
-export { bagReset, bagTick, closeShop, openShop, ringBell, shopLabel, stepAside, treatsCaught, useCrib, useStroop };
+export { bagReset, bagTick, closeShop, openShop, powersTick, ringBell, shopLabel, stepAside, takePower, treatsCaught, useClogs, useCrib, useStroop, working };

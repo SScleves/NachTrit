@@ -10,8 +10,11 @@
 // consumable in any town, and the one-cent Tikkie costs a whole town of eight places.
 // Carrying. What the player owns rides with him, at most one of each a ride; an item is spent only when it is used. Phase 7's
 // power-ups (BACKLOG A3) join the same bag and the same HUD pill: give them an entry in ITEMS with a state the pill can show.
+// Phase 7 did that: the four power-ups are ITEMS with road: true. They are found on the road, never sold (the shop lists
+// SHOP_ITEMS). The clogs wait for their moment as the bell does, so they go into save.inv and ride along until a hit uses
+// them; the other three work the moment they are picked up, for their seconds, and the pill shows the seconds left.
 
-/** @typedef {{ id: string, nl: string, en: string, k: number, icon: string, once?: boolean, flag?: string }} Item */
+/** @typedef {{ id: string, nl: string, en: string, k: number, icon: string, once?: boolean, flag?: string, road?: boolean, secs?: number }} Item */
 /** @type {Item[]} */
 export const ITEMS = [
   { id: 'stroop', nl: 'Een stroopwafel', icon: '🧇', k: 1.0, en: 'When the lamp would go out, he eats it: half a lamp back. Once a ride.' },
@@ -19,9 +22,22 @@ export const ITEMS = [
   { id: 'treats', nl: 'Hondenkoekjes', icon: '🦴', k: 0.8, en: 'For one ride the wisps drift toward the dogs: you also catch the ones in the lane beside you.' },
   { id: 'crib', nl: 'Een spiekbriefje', icon: '📝', k: 0.5, en: 'Once a ride, at a fork: H (or tap the bag) shows the rule before you choose. That answer does not count as known.' },
   { id: 'tikkie', nl: 'Het Tikkie van één cent', icon: '📱', k: 8, once: true, flag: 'tikkie', en: 'The one-cent Tikkie from Alblasserdam, still open. Pay it.' },
+  // the power-ups (phase 7, BACKLOG A3), found on the road between forks
+  { id: 'tulip', nl: 'Een tulp', icon: '🌷', k: 0, road: true, secs: 6, en: 'Slow motion between forks for 6 s. At a fork the fork sets the pace, and the seconds wait.' },
+  { id: 'clogs', nl: 'Klompen', icon: '👞', k: 0, road: true, en: 'The next hit costs nothing: no lamp, no Tikkie. Kept in the bag until a hit uses them.' },
+  { id: 'coffee', nl: 'Een kop koffie', icon: '☕', k: 0, road: true, secs: 8, en: 'For 8 s the wisps in every lane come to you.' },
+  { id: 'flag', nl: 'Een vlaggetje', icon: '🚩', k: 0, road: true, secs: 20, en: 'Double fares for 20 s. Tips stay a euro.' },
 ];
+/** what the shop sells: everything but the road's power-ups */
+export const SHOP_ITEMS = ITEMS.filter(i => !i.road);
+/** the power-ups that work for a time once picked up (the clogs wait instead) */
+export const TIMED = ITEMS.filter(i => i.road && i.secs).map(i => i.id);
 /** the items a ride can carry, in the order the bag shows them */
 export const CONSUMABLES = ['stroop', 'bell', 'treats', 'crib'];
+/** what a ride starts with from the save: the shop's consumables and the clogs (the one power-up that waits) */
+export const KEPT = [...CONSUMABLES, 'clogs'];
+/** everything the bag pill can show, in its order */
+export const BAG = [...KEPT, 'tulip', 'coffee', 'flag'];
 /** @param {string} id */
 export const itemOf = id => ITEMS.find(i => i.id === id) || null;
 /** most of one item a player can own */
@@ -55,11 +71,31 @@ export function buy(save, id, price) {
 /** what a ride starts with: one of each consumable the player owns @param {Object<string, number>} inv @returns {Object<string, number>} */
 export function carryFrom(inv) {
   /** @type {Object<string, number>} */ const c = {};
-  for (const id of CONSUMABLES) c[id] = (inv[id] || 0) > 0 ? 1 : 0;
+  for (const id of KEPT) c[id] = (inv[id] || 0) > 0 ? 1 : 0;
   return c;
 }
 /** anything carried at all (the HUD pill shows only then) @param {Object<string, number>} carry */
-export const carrying = carry => CONSUMABLES.some(id => carry[id] > 0);
+export const carrying = carry => BAG.some(id => carry[id] > 0);
+
+// ---------- the power-ups (phase 7) ----------
+/** the tulip: the world runs at k of its speed between forks; the coffee: wisps within reach metres ahead, any lane, come in;
+ * the flag: fares times k */
+export const TULIP = { k: 0.6 }, COFFEE = { reach: 14 }, FLAG = { k: 2 };
+/**
+ * a power-up picked up: the carry's new state and the seconds it works. A timed one starts (state 3), or runs on longer if it
+ * already works; the clogs are ready (state 1) and one more is kept in the save
+ * @param {string} id @param {number} state its state now @param {number} left seconds it still works
+ * @returns {{ state: number, left: number, keep: boolean }} keep: add one to save.inv
+ */
+export function pickUp(id, state, left) {
+  const it = itemOf(id); if (!it || !it.road) return { state, left, keep: false };
+  if (!it.secs) return { state: 1, left: 0, keep: true };
+  return { state: 3, left: (state === 3 ? Math.max(0, left) : 0) + it.secs, keep: false };
+}
+/** the seconds a timed power-up runs down by in dt: the tulip waits while a fork is up @param {string} id @param {number} dt @param {boolean} atFork */
+export const powerTick = (id, dt, atFork) => id === 'tulip' && atFork ? 0 : dt;
+/** a hit the clogs take: the dead, an obstacle, the low barrier, the bar, a car (not a puddle, not a fork's fence) @param {number} state @param {string} kind */
+export const clogsTake = (state, kind) => state === 1 && ['dead', 'deadbike', 'fence', 'cart', 'hurdle', 'bar', 'car'].includes(kind);
 
 /** the stroopwafel: what it puts back, and when. Three wrong in a row puts the lamp out on purpose: a stroopwafel does not undo that */
 export const STROOP = { lamp: 50 };

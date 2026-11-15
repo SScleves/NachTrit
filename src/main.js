@@ -22,6 +22,7 @@ export * from './rider.js?v=47';
 export * from './signs.js?v=47';
 export * from './cast.js?v=47';
 export * from './zombies.js?v=47';
+export * from './hazards.js?v=47';
 export * from './state.js?v=47';
 export * from './plan.js?v=47';
 export * from './words.js?v=47';

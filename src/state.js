@@ -36,7 +36,7 @@ const S = {
 { let lane = S.lane; S.laneN = 0; Object.defineProperty(S, 'lane', { get() { return lane; }, set(v) { lane = v; S.laneN++; }, enumerable: true }); }
 // how deep into the night we are: 0 at the start of a level, 1 at the end (endless: by distance)
 const NIGHT_Q = new URLSearchParams(location.search).has('night') ? clamp(parseFloat(new URLSearchParams(location.search).get('night')) || 0, 0, 1) : null;   // ?night=0..1 holds the night depth (for measuring luma)
-function nightDepth() { if (NIGHT_Q !== null) return NIGHT_Q; return nightAt(S.dist - S.reviewM, L && S.deliveriesTotal); }   // review road does not bring the dawn nearer
+function nightDepth() { if (NIGHT_Q !== null) return NIGHT_Q; return nightAt(S.dist - S.reviewM - (S.moveM || 0), L && S.deliveriesTotal); }   // review road and the moves' stretches (phase 7) do not bring the dawn nearer
 buildScenery(THEMES.polder);
 let L = null;                 // current level, null = endless
 let BASE = BASE_SPEED, MAXS = MAX_SPEED;

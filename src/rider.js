@@ -204,6 +204,30 @@ function offBike(o, limbsOf) {   // the seated and standing poses: the bike and 
   const k = kit(); limbsOf(k, o.floor == null ? 0 : o.floor, posed.coat || M.shirt, o.skin || bike.userData.mats.skin);
   posed.limbs = kbuild(k); bike.add(posed.limbs);
 }
+// ---------- the moves (phase 7, src/moves.js): the jump lifts the bike and the dogs, the duck folds him over the bars ----------
+// Only through rider.move, called by the loop every ride frame after it has set the bike's own height and tilt. The duck turns
+// his upper body (the model's body node, or the primitive torso and arms) and his head about the hip, toward the front wheel;
+// at a full duck the top of his head comes down from about 2.1 m to 1.85 m, under the bar (src/hazards.js, at 1.93 m).
+const HIP = new THREE.Vector3(0, 1.07, 0.26), DUCK_ANGLE = 0.62, _mv = new THREE.Vector3();
+const moveBase = new WeakMap();   // a piece's own place and tilt before any duck
+let ducked = 0;
+function upperParts() {
+  const md = bike.userData.model, out = [bike.userData.head];
+  if (md) { const body = md.wf.parent.getObjectByName('body'); if (body) out.push(body); }
+  else for (const c of bike.children) if (OWN.has(c) && c.isMesh && c.material === M.shirt) out.push(c);
+  return out;
+}
+function duckTo(k) {
+  const a = DUCK_ANGLE * k; if (a === ducked) return; ducked = a;
+  const cos = Math.cos(-a), sin = Math.sin(-a);
+  for (const o of upperParts()) {
+    let b = moveBase.get(o); if (!b) moveBase.set(o, b = { p: o.position.clone(), rx: o.rotation.x, head: o === bike.userData.head });
+    _mv.copy(b.p).sub(HIP); const y = _mv.y * cos - _mv.z * sin, z = _mv.y * sin + _mv.z * cos;
+    o.position.set(b.p.x, HIP.y + y, HIP.z + z);
+    if (!b.head) o.rotation.x = b.rx - a;   // the head stays looking down the road
+    if (a === 0) moveBase.delete(o);
+  }
+}
 const rider = {
   obj: bike,                          // the group: where he is, what a speech bubble follows, what a shot's rig holds
   head: bike.userData.head,           // the look target: turn it (rotation.order 'YXZ' turns and then tilts); restore() squares it
@@ -256,7 +280,14 @@ const rider = {
     for (const m of posed.coated) m.material = M.shirt; posed.coated.length = 0; posed.coat = mat || null;
     if (mat) bike.traverse(m => { if (m.isMesh && m.material === M.shirt) { posed.coated.push(m); m.material = mat; } });
   },
+  // the moves: y lifts the bike (and the dogs, a little less) off the road, metres; duck folds him over the bars, 0 to 1
+  move(y = 0, duck = 0) {
+    if (y) { bike.position.y += y; bike.rotation.x += 0.12 * y; }
+    dogs.position.y = y * 0.85;
+    duckTo(duck);
+  },
   restore() {
+    rider.move(0, 0);
     rider.showBike(true); rider.pose('ride'); rider.coat(null); rider.showLamp(true); rider.showDogs(true); rider.show(true); beam.visible = true;
     rider.head.rotation.set(0, 0, 0); rider.head.rotation.order = 'XYZ';
   },

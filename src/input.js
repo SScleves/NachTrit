@@ -1,9 +1,11 @@
-// Input: steering (arrow keys, A and D, swipes, taps, clicks) and the go key (up, W, swipe up) that ends a fork's reading wait
-// and the why card after a wrong answer.
+// Input: steering (arrow keys, A and D, swipes, taps, clicks), and up (up arrow, W, swipe up) with two meanings (PLAN.md phase 7,
+// src/moves.js upMeaning): inside a fork's reading window it is the go key that ends the reading wait, and under the why card it
+// ends the card; between forks it jumps. Down (down arrow, S, swipe down) ducks, everywhere on the road.
 import { $, clamp } from './engine.js?v=47';
 import { renderer } from './render.js?v=47';
 import { flag, LANE_X, S, setFlag } from './state.js?v=47';
 import { card, endWhy, setToastT, toastT } from './hud.js?v=47';
+import { DUCK, upMeaning } from './moves.js?v=47';
 import './speech.js?v=47';   // keeps the order the game's code runs in
 
 // ---------- input ----------
@@ -19,10 +21,21 @@ function goNow() {
   card.querySelector('.gohint').textContent = '';
   setFlag('go', 1);
 }
+// up: go inside a reading window or under the why card, a jump between forks
+function upKey() {
+  if (S.mode !== 'ride') return;
+  const g = S.activeFork;
+  if (upMeaning(S.whyT > 0, !!(g && !g.resolved)) === 'go') goNow(); else jump();
+}
+function jump() { if (S.mode !== 'ride' || S.jumpT >= 0) return; S.jumpT = 0; S.duckT = -1; }
+// down: he ducks; held down (a second press while down) he stays down. Not in the air
+function duck() { if (S.mode !== 'ride' || S.jumpT >= 0) return; S.duckT = S.duckT >= 0 && S.duckT <= DUCK.dur - DUCK.out ? Math.min(S.duckT, DUCK.in) : 0; }
+const typing = () => { const a = document.activeElement; return !!(a && a.classList && a.classList.contains('wgap')); };   // writing mode's field has the keyboard
 const inField = e => !!(e.target && e.target.classList && e.target.classList.contains('wgap'));   // writing mode's text field (src/writeui.js) keeps its keys
 addEventListener('keydown', e => {
   if (inField(e)) return;
-  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (S.mode === 'ride') { goNow(); e.preventDefault(); } }
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (S.mode === 'ride') { upKey(); e.preventDefault(); } }
+  else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { if (S.mode === 'ride') { duck(); e.preventDefault(); } }
   else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') steer(-1);
   else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') steer(1);
   else if ((e.key === ' ' || e.key === 'Enter') && (S.mode === 'start' || S.mode === 'cine') && $('start').style.display !== 'none' && $('map').style.display === 'none') { e.stopImmediatePropagation(); e.preventDefault(); $('go').click(); }   // cine: the title screen's 3D shot; the key must not also move the intro it opens past panel 1
@@ -32,11 +45,12 @@ addEventListener('touchstart', e => { if (inField(e)) { touchX = null; return; }
 addEventListener('touchend', e => {
   if (touchX == null) return;
   const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY; const dt = performance.now() - touchT;
-  if (dy < -40 && -dy > Math.abs(dx)) goNow();   // swipe up: go
+  if (dy < -40 && -dy > Math.abs(dx)) { if (typing()) goNow(); else upKey(); }   // swipe up: go, or a jump between forks (never while the writing field has the keyboard)
+  else if (dy > 40 && dy > Math.abs(dx)) { if (!typing()) duck(); }   // swipe down: duck
   else if (Math.abs(dx) > 30) steer(dx > 0 ? 1 : -1);
   else if (dt < 300 && S.mode === 'ride') steer(e.changedTouches[0].clientX < innerWidth / 2 ? -1 : 1);
   touchX = null;
 }, { passive: true });
 addEventListener('mousedown', e => { if (S.mode === 'ride' && e.target === renderer.domElement) steer(e.clientX < innerWidth / 2 ? -1 : 1); });
 
-export { goKnown, goNow, TOUCH };
+export { duck, goKnown, goNow, jump, TOUCH, upKey };

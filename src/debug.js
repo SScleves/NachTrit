@@ -10,9 +10,10 @@ import { MODELS } from './kit.js?v=47';
 import { modelsReady } from './models.js?v=47';
 import { bike, dogs, faceState, setFace } from './rider.js?v=47';
 import { signFit } from './signs.js?v=47';
-import { S, SAVE } from './state.js?v=47';
+import { BASE, S, SAVE } from './state.js?v=47';
 import { wordsInfo } from './words.js?v=47';
-import { goNow } from './input.js?v=47';
+import { duck, goNow, upKey } from './input.js?v=47';
+import { clearWindow, guardOf, upMeaning, windowOf } from './moves.js?v=47';
 import { openMission } from './map.js?v=47';
 import { paidLine, payTikkie } from './wallet.js?v=47';
 import { update } from './main.js?v=47';   // later modules, through the hub
@@ -45,6 +46,25 @@ window.goLevel = id => { const lv = LEVELS.find(l => l.id === id); if (lv && !lv
 
 window.NRread = { signFit, legDist, READ_THR, READ_AHEAD };   // qa: how far off a sign text reads (em = signFit(t).px / 250 * 1.02, x1.3 on tier 1)
 window.NRgo = goNow;   // qa
+// qa (phase 7): the bots' moves. Called every `every` frames, it presses up or down for the next barrier or bar the way a player
+// would, through the game's own keys (src/input.js upKey and duck), when the crossing falls inside the move's clear window
+// (src/moves.js clearWindow) at the speed it measured since the last call. 'conflict' would be up meaning go at that moment:
+// the planner's rule says it never is. window.__noMoves turns it off (qa/ride.mjs --no-moves).
+// NRmoves: the planner's window rule as the planner applies it, for qa/ride.mjs to check every stretch against every gate
+window.NRmoves = { win: g => windowOf(g, guardOf(BASE, !!g.write)) };
+let mbD = -1, mbT = -1;
+window.NRmoveBot = (every = 12) => {
+  if (S.mode !== 'ride' || window.__noMoves) { mbD = -1; return ''; }
+  const v = mbD >= 0 && S.t > mbT ? Math.max(0.3, (S.dist - mbD) / (S.t - mbT)) : Math.max(0.3, S.speed * S.slow);
+  mbD = S.dist; mbT = S.t;
+  let o = null; for (const q of S.objs) if (q.type === 'move' && !q.hit && q.d > S.dist && (!o || q.d < o.d)) o = q;
+  if (!o) return '';
+  const t = (o.d - S.dist) / v, [a, b] = clearWindow(o.kind), lo = a + 0.03, hi = Math.min(b - 0.03, lo + every / 60 + 0.03);
+  if (t < lo || t > hi) return '';
+  if (o.kind === 'bar') { duck(); return 'duck'; }
+  const g = S.activeFork; if (upMeaning(S.whyT > 0, !!(g && !g.resolved)) !== 'jump') return 'conflict';
+  upKey(); return 'jump';
+};
 window.NRmodels = () => ({ loaded: Object.keys(MODELS), rider: !!bike.userData.model, t: Math.round(performance.now()) });   // which models arrived (qa)
 modelsReady.then(() => { window.NRmodelsAt = Math.round(performance.now()); });
 

@@ -5,6 +5,7 @@
 import { taskOf } from './tasks.js?v=47';
 import { isWritten, WRITE_FARE, writeBudget } from './write.js?v=47';
 import { halfway, ownDraws } from './payoff.js?v=47';
+import { CAR, clearOf, guardOf, pickStretch, rates, stretchPieces, windowOf } from './moves.js?v=47';
 import { legDist, READ_AHEAD, readBudget, wordsIn } from './reading.js?v=47';
 import { clamp, FARES, LOOK, pick, rnd, ROAD_W, THREE } from './engine.js?v=47';
 import { camera, scene } from './render.js?v=47';
@@ -16,6 +17,7 @@ import { footprint, scenery } from './scenery.js?v=47';
 import { bigSign, G, labelTexture, signFit, signpost } from './signs.js?v=47';
 import { ghostFigure } from './cast.js?v=47';
 import { cart, fence, HINT_HALO_MAT, puddle, roadArrow, TEACH_HALO_MAT, wisp, zombie, zombieBike } from './zombies.js?v=47';
+import { bar, car, hurdle, pickup } from './hazards.js?v=47';
 import { BASE, keyOf, L, LANE_X, S, SAVE } from './state.js?v=47';
 
 // itemToEntry and levelQueue (level items to the entries the planner rides) are in src/forks.js
@@ -45,12 +47,12 @@ function planFiller(len, quiet, tail = 0) {
     } else if (Math.random() < obRate) {
       const lane = Math.floor(Math.random() * LANE_X.length);
       const kind = Math.random(); const ob = L ? L.obstacles : 'normal';
-      if (ob === 'puddles') { if (kind < 0.55) add(puddle(), d, lane, 'puddle'); else add(zombie(), d, lane, 'obstacle', { zombie: true }); }
-      else if (kind < 0.35) add(fence(), d, lane, 'obstacle');
-      else if (kind < 0.5) add(zombie(), d, lane, 'obstacle', { zombie: true });
-      else if (kind < 0.6) add(zombieBike(), d + 20, lane, 'obstacle', { zombie: true, drift: -2.5 });
-      else if (kind < 0.75) add(cart(), d, lane, 'obstacle');
-      else add(puddle(), d, lane, 'puddle');
+      if (ob === 'puddles') { if (kind < 0.55) add(puddle(), d, lane, 'puddle', { kind: 'puddle' }); else add(zombie(), d, lane, 'obstacle', { zombie: true, kind: 'dead' }); }
+      else if (kind < 0.35) add(fence(), d, lane, 'obstacle', { kind: 'fence' });
+      else if (kind < 0.5) add(zombie(), d, lane, 'obstacle', { zombie: true, kind: 'dead' });
+      else if (kind < 0.6) add(zombieBike(), d + 20, lane, 'obstacle', { zombie: true, drift: -2.5, kind: 'deadbike' });
+      else if (kind < 0.75) add(cart(), d, lane, 'obstacle', { kind: 'cart' });
+      else add(puddle(), d, lane, 'puddle', { kind: 'puddle' });
       S.lastObstacleD = d;
       // wisps in a free lane, just after
       if (Math.random() < 0.7) {
@@ -182,16 +184,48 @@ function placeFork(fork, d) {
     posts.push(add(sp, d, lane, 'sign', { fork, oi }));
     if (teach) for (const k of [5, 15]) add(roadArrow(), d - k, lane, 'decal');   // arrows on the road into each option's lane
   });
-  for (const lane of allLanes) if (!lanes.includes(lane)) add(fence(), d, lane, 'obstacle', { forkFence: true, fork });
+  for (const lane of allLanes) if (!lanes.includes(lane)) add(fence(), d, lane, 'obstacle', { forkFence: true, fork, kind: 'forkfence' });
   const gate = { fork, d, posts, armed: false, resolved: false, teach, hold, budget: P.budget, legD: P.legD, slowD: P.slowD, armD: P.armD, legT: 0, legOn: false, laneN0: 0, inT: 0 };
   S.objs.push({ mesh: null, d, lane: null, type: 'gate', gate });
 }
+// ---------- moves and hazards (PLAN.md phase 7; the rules in src/moves.js, the pieces in src/hazards.js) ----------
+// A filler may get a stretch of road of its own, at its start, right after the last delivery's forks: a low barrier to jump
+// with a row of wisps after it, a bar to duck under (wisps after it too), a car in one lane, or a power-up. Its kind, lane and
+// lane come from the ride's own generator (S.moveRand) and its pieces are built in ownDraws: they take none of Math.random's draws. Review road and the first ride's teaching forks get none, nor tier 1's first 200 m of easy wisps.
+function planStretch() {
+  if (!S.moveRand) return null;
+  const kind = pickStretch(rates(L ? S.fareTier : 6, L ? L.obstacles : 'normal'), S.moveRand);
+  if (!kind || S.teachPlan > 0 || (S.wispEasy && S.planCursor < 220)) return null;
+  const st = stretchPieces(kind, BASE, S.planCursor, S.moveRand, LANE_X.length), objs = [];
+  for (const p of st.pieces) {
+    if (p.what === 'move') objs.push(add(p.kind === 'bar' ? bar() : hurdle(), p.d, null, 'move', { kind: p.kind, bx: 0, from: p.from, to: p.to }));
+    else if (p.what === 'car') objs.push(add(car(), p.d, p.lane, 'obstacle', { kind: 'car', car: { stopAt: p.stopAt, awake: false }, half: CAR.half, from: p.from, to: p.to }));
+    else if (p.what === 'wisp') objs.push(add(ownDraws(wisp), p.d, p.lane, 'wisp', { kind: 'wisp', from: p.from, to: p.to }));
+    else objs.push(add(pickup(p.kind), p.d, p.lane, 'power', { kind: p.kind, from: p.from, to: p.to }));
+  }
+  S.moveRoad.push([S.planCursor, S.planCursor + st.len]); S.planCursor += st.len; S.moves.stretches++;
+  return { kind, objs };
+}
+// the planner's rule (phase 7): nothing of a stretch stands in a reading window or the guard before one (src/moves.js windowOf:
+// from where the gate arms, less a second of road, or 30 m before a written fork). Checked once the next delivery's gates
+// stand: what would touch a window is taken off the road again (it never happens with the stretch at the filler's start,
+// unless a long sign's window reaches back over a short filler). Taking it off draws nothing, so the road stays the same.
+function keepClear(st) {
+  const wins = [];
+  for (const o of S.objs) if (o.type === 'gate') wins.push(windowOf(o.gate, guardOf(BASE, !!o.gate.write)));
+  for (const o of st.objs) {
+    if (clearOf(o.from, o.to, wins)) continue;
+    const i = S.objs.indexOf(o); if (i >= 0) S.objs.splice(i, 1); scene.remove(o.mesh); S.moves.dropped++;
+  }
+}
 function plan() {
   while (S.planCursor < S.dist + LOOK) {
-    if (!L) { planFiller(rnd(55, 85)); planSentence(nextEntry()); continue; }
+    if (!L) { const st = planStretch(); planFiller(rnd(55, 85)); planSentence(nextEntry()); if (st) keepClear(st); continue; }
     if (S.queue.length) {   // 0.1 s a word over four at the level's speed: long sentences never back to back
       const len = rnd(L.filler[0], L.filler[1]) + Math.max(0, (S.lastWords || 0) - 4) * 0.1 * BASE, e = S.queue.shift(), from = S.planCursor;
+      const st = e.again ? null : planStretch();   // phase 7: a stretch of its own for a move, a car or a power-up
       planFiller(len, !!e.again, entryWrites(e) ? WRITE_TAIL : 0); planSentence(e); S.plannedN++;
+      if (st) keepClear(st);
       if (e.again) S.reviewRoad.push([from, S.planCursor]);   // the road a return adds: the lamp does not drain on it (src/loop.js)
       else if (++S.ownPlanned === halfway(S.deliveriesTotal) && !S.cp && S.deliveriesTotal >= 4) placeStop(S.planCursor + 4, false);   // halfway: the bus stop (phase 5)
       continue;

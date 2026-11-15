@@ -10,6 +10,7 @@ import { canRestart, capStars, CHECKPOINT } from './payoff.js?v=47';
 import { itemToEntry, levelQueue } from './forks.js?v=47';
 import { duePositions, noteItem, noteRule, noteSeen, reviewCap, selectDue } from './learn.js?v=47';
 import { carryFrom } from './items.js?v=47';
+import { rideSeed, rng as moveRng } from './moves.js?v=47';
 import { whyBudget } from './reading.js?v=47';
 import { match } from './match.js?v=47';
 import { wantOf, WRITE_STEPS } from './write.js?v=47';
@@ -34,7 +35,7 @@ import { G } from './signs.js?v=47';
 import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=47';
 import { endingDue, playEnding } from './ending.js?v=47';
 import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=47';
-import { bagReset, fitView, handed, openPractice, paidLine, payFare, settleRide, whyLine, writeDone } from './main.js?v=47';   // later modules, through the hub
+import { bagReset, fareNow, fitView, handed, openPractice, paidLine, payFare, settleRide, whyLine, writeDone } from './main.js?v=47';   // later modules, through the hub
 
 // ---------- game flow ----------
 function start(lv) {
@@ -80,6 +81,9 @@ function reset() {
     ownPlanned: 0, cp: null, introLine: null,
     // the shop's bag (phase 5 item 4, src/items.js): one of each item owned rides along; what was used, and wisps the treats caught
     carry: carryFrom(SAVE.inv), itemLog: [], treatsN: 0,
+    // moves and hazards (phase 7, src/moves.js): seconds into the jump and the duck (-1: none), the seconds left on timed
+    // power-ups, the stretches' own generator, and the counts for the end card and qa (tried, cleared, hit, dropped by the window rule)
+    jumpT: -1, duckT: -1, slowMo: 1, carryT: {}, moveRoad: [], moveM: 0, moveRand: moveRng(rideSeed(L ? L.id : 0, SAVE.ride)), moves: { tried: 0, cleared: 0, hit: 0, stretches: 0, dropped: 0, taught: {} },
     // writing mode (phase 6): written gaps answered on first rides, right, typos (right with a mark missing)
     wrote: { n: 0, right: 0, typo: 0 } });
   $('wallet').textContent = '€ 0,00'; $('walletfx').textContent = ''; $('walletfx').className = ''; $('walletpill').classList.remove('shake');
@@ -151,16 +155,20 @@ function showSummary(won) {
   SAVE.purse = (SAVE.purse || 0) + Math.max(0, S.cents);   // what the ride earned goes into the purse the shop spends (src/shop.js), home or not
   persist();   // stars, the best score, the purse and what this ride taught the learner model, in one write
   $('s_wallet').textContent = FARES.fmtEuro(S.cents); $('s_score').textContent = S.score; $('s_best').textContent = L && L.practice ? '–' : scores[sk] || 0;
-  const f = FARES.fmtEuro;
+  const f = FARES.fmtEuro, used = S.itemLog.filter(u => !u.picked), found = [...new Set(S.itemLog.filter(u => u.picked).map(u => FOUND_NAME[u.id] || u.id))];
   $('s_money').innerHTML = `<div>Fares ${f(S.paid)} · tips ${f(S.tips)} · Tikkie − ${f(S.tikkie)} · missed ${f(S.missed)}</div>`
     + (S.riding ? `<div>Niet afgeleverd · ${f(S.riding.fare)}</div>` : '') + (L && !won ? '<div>Score counts when you get home.</div>' : '')
     + (S.wrote.n ? `<div>Written tonight: ${S.wrote.right} of ${S.wrote.n} right${S.wrote.typo ? `, ${S.wrote.typo} with a mark missing` : ''}.</div>` : '')
     + (S.due.length ? `<div>From earlier rides: ${S.due.length} back for review, ${S.due.filter(d => d.result === 'right').length} right on the first try.</div>` : '')
-    + `<div>${S.cents > 0 ? `${f(S.cents)} into the purse. ` : ''}Purse ${f(SAVE.purse)}.${S.itemLog.length ? ' Used: ' + S.itemLog.map(u => u.id === 'stroop' ? 'the stroopwafel' : u.id === 'bell' ? 'the bell' : u.id === 'treats' ? `the dog treats (${S.treatsN} wisp${S.treatsN === 1 ? '' : 's'})` : 'the crib note').join(', ') + '.' : ''}</div>`;
+    + `<div>${S.cents > 0 ? `${f(S.cents)} into the purse. ` : ''}Purse ${f(SAVE.purse)}.${used.length ? ' Used: ' + used.map(u => USED_NAME[u.id] ? USED_NAME[u.id]() : u.id).join(', ') + '.' : ''}${found.length ? ' Found on the road: ' + found.join(', ') + '.' : ''}</div>`
+    + (S.moves.tried ? `<div>Jumps and ducks: ${S.moves.cleared} of ${S.moves.tried} clean.</div>` : '');
   $('practice').style.display = L && S.missList.length ? '' : 'none';   // misses: a practice ride of the weakest items
   $('summary').style.display = 'flex';
   return stars;
 }
+// the end card's names for what was used, and for the power-ups found on the road (phase 7)
+const USED_NAME = { stroop: () => 'the stroopwafel', bell: () => 'the bell', treats: () => `the dog treats (${S.treatsN} wisp${S.treatsN === 1 ? '' : 's'})`, crib: () => 'the crib note', clogs: () => 'the clogs' };
+const FOUND_NAME = { tulip: 'a tulip', clogs: 'clogs', coffee: 'coffee', flag: 'a flag' };
 // the last Amsterdam level delivered for the first time: the ending plays before the end card (src/ending.js), then the card comes back
 function levelDone() {
   S.mode = 'dying'; S.dieT = 10; const stars = showSummary(true);
@@ -215,7 +223,7 @@ function resolveFork(gate) {
     S.lamp = clamp(S.lamp + refuelRight(S.streak) + (gate.goEarly ? TUNE.fast : 0), 0, 100); S.speed = clamp(S.speed + 1.6, BASE, MAXS);
     flash('#f6e7b0', 0.35); chime(true);
     { const p = gate.posts.find(q => q.oi === fork.a); if (p) S.wordsBack.push(wordBack(fork.read ? fork.entry.nl : fork.o[fork.a], p.mesh, S.speed)); }   // the word flies to a dark lamp or a blank sign
-    if (fork.read) { if (!back) { S.souls++; S.delivered++; } const tip = payFare(fork.fare, true); say(`<b>${fork.o[fork.a]}</b>`, 'good', whyLine(fork.w, paidLine(fork.fare, tip)), 3); speakSeq([fork.entry.nl, FARES.euroToWords(handed(fork.fare, tip) / 100), tip]); }
+    if (fork.read) { if (!back) { S.souls++; S.delivered++; } const paid = fareNow(fork.fare), tip = payFare(paid, true); say(`<b>${fork.o[fork.a]}</b>`, 'good', whyLine(fork.w, paidLine(paid, tip)), 3); speakSeq([fork.entry.nl, FARES.euroToWords(handed(paid, tip) / 100), tip]); }
     else {
       fork.st.chosen.push(fork.o[fork.a]);
       if (done) { if (!back) { S.souls++; if (fork.st.wrong === 0) S.delivered++; } hideCard(); const m = settleRide(fork); say(`<b>${fork.entry.nl}</b>`, 'good', whyLine(L ? fork.w : 'Delivered.', m.line), 3.2); speakSeq(m.voice); dropPassenger(); }
@@ -309,7 +317,7 @@ function passStop() {
   const ahead = []; for (const o of S.objs) if (o.type === 'gate' && o.d > cp.d && !ahead.includes(o.gate.fork.entry)) ahead.push(o.gate.fork.entry);   // S.objs is in planned order
   cp.passed = true; cp.deliveredAt = S.delivered;
   cp.snap = { queue: ahead.concat(S.queue), plannedN: S.plannedN - ahead.length, ownPlanned: S.ownPlanned - ahead.filter(e => !e.again).length,
-    reviewRoad: S.reviewRoad.filter(r => r[0] < cp.d).map(r => r.slice()), reviewM: S.reviewM, missN: new Map(S.missN),
+    reviewRoad: S.reviewRoad.filter(r => r[0] < cp.d).map(r => r.slice()), reviewM: S.reviewM, missN: new Map(S.missN), moveRoad: S.moveRoad.filter(r => r[0] < cp.d).map(r => r.slice()), moveM: S.moveM,
     learn: { returns: S.learn.returns, right: S.learn.right, wrong: S.learn.wrong, logN: S.learn.log.length },
     n: { good: S.good, bad: S.bad, delivered: S.delivered, souls: S.souls, cents: S.cents, paid: S.paid, tips: S.tips, tikkie: S.tikkie, missed: S.missed, tipN: S.tipN, cleanRow: S.cleanRow } };
 }
@@ -319,9 +327,9 @@ function restartFromStop() {
   const cp = S.cp; if (!L || !canRestart(cp)) return false;
   const sn = cp.snap; cp.used = true; cp.restartAt = S.dist;
   for (const o of S.objs) if (o.mesh) { scene.remove(o.mesh); o.mesh.traverse(m => { if (m.material && m.material.map && !m.material.userData.shared) { m.material.map.dispose(); m.material.dispose(); } if (m.geometry && !Object.values(G).includes(m.geometry) && !Object.values(PG).includes(m.geometry)) m.geometry.dispose(); }); }
-  Object.assign(S, sn.n, { objs: [], queue: sn.queue.slice(), plannedN: sn.plannedN, ownPlanned: sn.ownPlanned, reviewRoad: sn.reviewRoad, reviewM: sn.reviewM, missN: sn.missN,
+  Object.assign(S, sn.n, { objs: [], queue: sn.queue.slice(), plannedN: sn.plannedN, ownPlanned: sn.ownPlanned, reviewRoad: sn.reviewRoad, reviewM: sn.reviewM, missN: sn.missN, moveRoad: sn.moveRoad, moveM: sn.moveM,
     dist: cp.d - 30, planCursor: cp.d - 4, finishPlanned: false, lamp: CHECKPOINT.lamp, speed: BASE, slow: 1, slowTarget: 1, stumble: 0, held: false, streak: 0, wrongRow: 0,
-    activeFork: null, forkZoom: 0, whyT: 0, onReview: false, riding: null, teachPlan: 0, dieT: 0, mode: 'intro', introT: 0,
+    activeFork: null, forkZoom: 0, whyT: 0, onReview: false, riding: null, teachPlan: 0, dieT: 0, mode: 'intro', introT: 0, jumpT: -1, duckT: -1,
     introLine: [/* voice */ 'Terug bij de halte.', `Half a lamp. Ride on from here: this ride can earn ${CHECKPOINT.maxStars} stars at most.`] });
   Object.assign(S.learn, { returns: sn.learn.returns, right: sn.learn.right, wrong: sn.learn.wrong }); S.learn.log.length = sn.learn.logN;
   follower.visible = false; follower.userData.glow.intensity = 0; if (rackGhost) { bike.remove(rackGhost); setRackGhost(null); }
