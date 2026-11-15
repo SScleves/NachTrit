@@ -1,13 +1,13 @@
 // The .glb models from tools/models: one loader fetches them all at start (modelsReady), and every user falls back to its
 // primitive while a model is missing. Static models go through the kit by slot (kModel, kGable, windmillModel); cloned scene
 // graphs (modelClone) take the game's materials by slot name.
-import { GLTFLoader, pick, rnd, THREE } from './engine.js?v=47';
-import { M, Mat, TINT } from './materials.js?v=47';
-import { PG, PM, WIN_GLOW_MAT } from './props.js?v=47';
-import { kadd, kbuild, KG, kit, kmerge, MODELS } from './kit.js?v=47';
-import { brickMat, WIN_LIT } from './houses.js?v=47';
-import './scenery.js?v=47';   // keeps the order the game's code runs in
-import { riderModel } from './main.js?v=47';   // later modules, through the hub
+import { GLTFLoader, pick, rnd, THREE } from './engine.js?v=48';
+import { M, Mat, TINT } from './materials.js?v=48';
+import { PG, PM, WIN_GLOW_MAT } from './props.js?v=48';
+import { kadd, kbuild, KG, kit, kmerge, MODELS } from './kit.js?v=48';
+import { brickMat, WIN_LIT } from './houses.js?v=48';
+import './scenery.js?v=48';   // keeps the order the game's code runs in
+import { riderModel } from './main.js?v=48';   // later modules, through the hub
 
 // ---------- models ----------
 // The .glb files in assets/models are written by tools/models (npm run models) and committed. One loader fetches them all at start;

@@ -1,9 +1,9 @@
 // The kit: small parts merged into one mesh per material at build time, so a street full of detail costs a handful of draw
 // calls. Also MODELS (filled by models.js), the sign pictogram atlas and the small kit builders (parked bike, tulip box, crate).
-import { rnd, THREE } from './engine.js?v=47';
-import { M, Mat } from './materials.js?v=47';
-import { PM } from './props.js?v=47';
-import { kModel } from './main.js?v=47';   // later modules, through the hub
+import { rnd, THREE } from './engine.js?v=48';
+import { M, Mat } from './materials.js?v=48';
+import { PM } from './props.js?v=48';
+import { kModel } from './main.js?v=48';   // later modules, through the hub
 
 // ---------- kit: small parts merged into one mesh per material, so a street full of detail costs a handful of draw calls ----------
 // build-time only: kits run when the scenery is built, never inside update()

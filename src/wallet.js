@@ -1,10 +1,10 @@
 // The wallet during a ride: what the passenger says when paying (fares.js has the amounts and the words), settling a ride on
 // its last fork, tips for clean rides in a row, refusals, the wallet's float-up and the zombie's Tikkie.
-import { FLAG } from './items.js?v=47';
-import { $, FARES, pick } from './engine.js?v=47';
-import { L, S } from './state.js?v=47';
-import { card, cardSeq, hideCard } from './hud.js?v=47';
-import './flow.js?v=47';   // keeps the order the game's code runs in
+import { FLAG } from './items.js?v=48';
+import { $, FARES, pick } from './engine.js?v=48';
+import { L, S } from './state.js?v=48';
+import { card, cardSeq, hideCard } from './hud.js?v=48';
+import './flow.js?v=48';   // keeps the order the game's code runs in
 
 // ---------- fares ----------
 const whyLine = (...parts) => parts.filter(Boolean).join(' · ');

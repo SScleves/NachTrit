@@ -4,13 +4,13 @@
 // Keys: Enter (or the phone's Go key) sends what he wrote and is the go key of a written fork: the bike stops waiting. Escape
 // gives up the gap (it counts as wrong, the bike rides on). While the field has focus no key steers or goes (src/input.js lets
 // the field have them); once sent, the field lets go and the arrows steer again. Every lane rides through a written fork.
-import { clean } from './match.js?v=47';
-import { ownDraws } from './payoff.js?v=47';
-import { camera, postSize, renderer } from './render.js?v=47';
-import { labelTexture } from './signs.js?v=47';
-import { S, SAVE } from './state.js?v=47';
-import { card } from './hud.js?v=47';
-import { TOUCH } from './input.js?v=47';
+import { clean } from './match.js?v=48';
+import { ownDraws } from './payoff.js?v=48';
+import { camera, postSize, renderer } from './render.js?v=48';
+import { labelTexture } from './signs.js?v=48';
+import { S, SAVE } from './state.js?v=48';
+import { card } from './hud.js?v=48';
+import { TOUCH } from './input.js?v=48';
 
 const gateOf = f => { for (const o of S.objs) if (o.type === 'gate' && o.gate.fork === f) return o.gate; return null; };
 let hints = 0, hintRide = null;

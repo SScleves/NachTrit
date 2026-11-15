@@ -3,11 +3,11 @@
 // jump clears, how often, where) are pure, in src/moves.js; src/plan.js lays the stretches out and src/loop.js plays them.
 // Every piece is made inside ownDraws (src/payoff.js), shared materials and geometries made once on first use, so the game's
 // own Math.random draws, and with them the old road, come out as they did. Draw calls: barrier 3, bar 3, car 4, pickup 2.
-import { ownDraws } from './payoff.js?v=47';
-import { ROAD_W, THREE } from './engine.js?v=47';
-import { GlowMat, glowTex, M, Mat } from './materials.js?v=47';
-import { PG } from './props.js?v=47';
-import { kadd, kb, KG, kit, kmerge } from './kit.js?v=47';
+import { ownDraws } from './payoff.js?v=48';
+import { ROAD_W, THREE } from './engine.js?v=48';
+import { GlowMat, glowTex, M, Mat } from './materials.js?v=48';
+import { PG } from './props.js?v=48';
+import { kadd, kb, KG, kit, kmerge } from './kit.js?v=48';
 
 let H = null;   // the shared pieces, made on first use
 const shared = m => { m.userData.shared = true; return m; };

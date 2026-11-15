@@ -1,12 +1,12 @@
 // Input: steering (arrow keys, A and D, swipes, taps, clicks), and up (up arrow, W, swipe up) with two meanings (PLAN.md phase 7,
 // src/moves.js upMeaning): inside a fork's reading window it is the go key that ends the reading wait, and under the why card it
 // ends the card; between forks it jumps. Down (down arrow, S, swipe down) ducks, everywhere on the road.
-import { $, clamp } from './engine.js?v=47';
-import { renderer } from './render.js?v=47';
-import { flag, LANE_X, S, setFlag } from './state.js?v=47';
-import { card, endWhy, setToastT, toastT } from './hud.js?v=47';
-import { DUCK, upMeaning } from './moves.js?v=47';
-import './speech.js?v=47';   // keeps the order the game's code runs in
+import { $, clamp } from './engine.js?v=48';
+import { renderer } from './render.js?v=48';
+import { flag, LANE_X, S, setFlag } from './state.js?v=48';
+import { card, endWhy, setToastT, toastT } from './hud.js?v=48';
+import { DUCK, upMeaning } from './moves.js?v=48';
+import './speech.js?v=48';   // keeps the order the game's code runs in
 
 // ---------- input ----------
 function steer(dir) { if (S.mode !== 'ride') return; S.lane = clamp(S.lane + dir, 0, LANE_X.length - 1); }
