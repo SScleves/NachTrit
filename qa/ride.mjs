@@ -185,8 +185,9 @@ function rideSetup({ collect, miss, draw, shots, dieAfterStop, carry, noDodge, n
     for (const o of NR.objs) if (STRETCH(o) && !R.checked.has(o)) { R.checked.add(o); for (const g of gates) if (hitsWin(o, g)) R.winBad.push(`${o.kind} at ${Math.round(o.d)} m in the window of the fork at ${Math.round(g.d)} m`); }
     for (const g of gates) if (!R.gatesSeen.has(g)) { R.gatesSeen.add(g); for (const o of NR.objs) if (STRETCH(o) && R.checked.has(o) && hitsWin(o, g)) R.winBad.push(`${o.kind} at ${Math.round(o.d)} m in the window of the fork at ${Math.round(g.d)} m (seen after)`); }
     const a = NR.activeFork; if (a && !a.resolved) for (const o of NR.objs) if ((o.type === 'move' || o.car) && !o.hit && o.d > NR.dist && o.d < a.d) R.armedBad++;
-    const typing = document.activeElement && document.activeElement.classList.contains('wgap');   // the field has the keys: nothing to jump or duck may be near
-    if (typing && NR.objs.some(o => (o.type === 'move' || o.car) && !o.hit && o.d > NR.dist && o.d - NR.dist < 40)) R.typingNear++;
+    // the field has the keys: nothing to jump or duck may be near before the fork it is typing for (it lets go at the gate)
+    const typing = document.activeElement && document.activeElement.classList.contains('wgap');
+    if (typing) { const lim = NR.activeFork ? NR.activeFork.d : Infinity, o = NR.objs.find(o => (o.type === 'move' || o.car) && !o.hit && o.d > NR.dist && o.d - NR.dist < 40 && o.d < lim); if (o) { R.typingNear++; if (!R.typingWhy) { const a = NR.activeFork, el = document.activeElement; R.typingWhy = `${o.kind} ${Math.round(o.d - NR.dist)} m ahead at ${Math.round(NR.dist)} m; field's fork ${el.__fork ? el.__fork.entry.nl : '?'} sent ${el.__fork && el.__fork.sent}; armed gate ${a ? Math.round(a.d) + ' m' : 'none'}`; } } }
     for (const o of NR.objs) if (o.car && !o.hit && !o.__k && NR.dist > o.d + 3) { o.__k = 1; R.kinds['car passed'] = (R.kinds['car passed'] || 0) + 1; }   // a car he steered round
     for (const o of NR.objs) if (o.hit && !o.__k && o.kind) { o.__k = 1; const k = o.kind + (o.result ? ' ' + o.result : o.type === 'obstacle' || o.type === 'puddle' || o.type === 'move' ? ' hit' : ''); R.kinds[k] = (R.kinds[k] || 0) + 1; }
   };
@@ -261,7 +262,7 @@ function rideResult() {
       log: L.map(t => ({ kind: t.kind, typed: t.text, right: t.f.o[t.f.a], verdict: t.f.wv ? t.f.wv.verdict : 'not judged', sent: t.sentAt >= 0, secs: t.sentAt >= 0 ? Math.round((t.sentAt - t.at) / 6) / 10 : null, budget: t.f.budget ? Math.round(t.f.budget * 10) / 10 : null })) }; })(),
     hits: R.hits,
     moves: { stretches: NR.moves.stretches, dropped: NR.moves.dropped, tried: NR.moves.tried, cleared: NR.moves.cleared, hit: NR.moves.hit, kinds: R.kinds, winBad: R.winBad, armedBad: R.armedBad,
-      conflicts: (window.__moveLog || '').length, leaks: R.leaks, typingNear: R.typingNear, found: NR.itemLog.filter(u => u.picked).map(u => u.id + ' at ' + u.at + ' m'), used: NR.itemLog.filter(u => !u.picked && u.id === 'clogs').length },
+      conflicts: (window.__moveLog || '').length, leaks: R.leaks, typingNear: R.typingNear, typingWhy: R.typingWhy || '', found: NR.itemLog.filter(u => u.picked).map(u => u.id + ' at ' + u.at + ' m'), used: NR.itemLog.filter(u => !u.picked && u.id === 'clogs').length },
     title: $('sumtitle').textContent, stars: $('stars').textContent, score: NR.score, cents: NR.cents, mistakes: NR.mistakes.length,
     summaryShown: $('summary').style.display === 'flex', errBox: $('err').textContent.trim(), timersLeft: __vt.pending(),
     save: { ride: NRsave().ride, items: Object.keys(NRsave().items).length, rules: Object.keys(NRsave().rules).length, stored: (localStorage.getItem('nachtrit.save') || '').length,
@@ -346,8 +347,8 @@ try {
       for (const c of b.cribNoted) console.log(`      noted as seen with the crib: ${c.nl} -> [${c.record}]`); }
     { const kinds = Object.entries(mv.kinds).sort().map(([k, n]) => `${k} ${n}`).join(', ');
       console.log(`    moves: ${mv.stretches} stretches (${mv.dropped} dropped by the window rule); barriers and bars ${mv.cleared} of ${mv.tried} clean, ${mv.hit} hit; met: ${kinds || 'nothing'}`);
-      console.log(`    power-ups found: ${mv.found.join(', ') || 'none'}; clogs used ${mv.used}; in a window ${mv.winBad.length}, ahead inside an armed window ${mv.armedBad}, up meant go ${mv.conflicts}, keys leaked from the field ${mv.leaks}, frames typing with a move or car within 40 m ${mv.typingNear}${moveBad ? '  FAIL' : ''}`);
-      for (const x of mv.winBad.slice(0, 5)) console.log('      ' + x); }
+      console.log(`    power-ups found: ${mv.found.join(', ') || 'none'}; clogs used ${mv.used}; in a window ${mv.winBad.length}, ahead inside an armed window ${mv.armedBad}, up meant go ${mv.conflicts}, keys leaked from the field ${mv.leaks}, frames typing with a move or car within 40 m before the fork ${mv.typingNear}${moveBad ? '  FAIL' : ''}`);
+      for (const x of mv.winBad.slice(0, 5)) console.log('      ' + x); if (mv.typingWhy) console.log('      typing near: ' + mv.typingWhy); }
     { const w = r.words; if (w) console.log(`    words back: ${w.right} right answers, ${w.lit} lit a dark lamp, ${w.signs} gave a shop sign its word, ${w.flared} flared a lit lamp, ${w.none} found nothing in range; street now ${w.lampsLit}/${w.lamps} lamps, ${w.shopSignsLit}/${w.shopSigns} signs`); }
     const Ln = r.learn;
     if (Ln.whyCards || Ln.returns) {
