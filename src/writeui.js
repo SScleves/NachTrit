@@ -26,7 +26,7 @@ function writeCard(f) {
     else if (e.key === 'Escape') { e.preventDefault(); send(f, true); }
   };
   if (hintRide !== S.objs) { hintRide = S.objs; hints = 0; }   // a new ride: the hint again, for the first three written gaps
-  if (hints < 3) { hints++; card.querySelector('.gohint').textContent = TOUCH ? 'Tap the gap and write the missing Dutch. Go rides on.' : 'Write the missing Dutch. Enter rides on, Esc gives up.'; }
+  if (hints < 3) { hints++; card.querySelector('.gohint').textContent = TOUCH ? 'Tap the gap, write the Dutch. Go rides on.' : 'Write the missing Dutch. Enter rides on, Esc gives up.'; }
   if (!TOUCH) el.focus({ preventScroll: true });   // a phone opens its keyboard only on a tap
   else el.placeholder = 'tap';
 }

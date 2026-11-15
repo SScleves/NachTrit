@@ -59,6 +59,8 @@ function rideTo(what) {   // step until the frame we want; returns what is on sc
     if (NR.mode === 'dead') return 'ended';
     if (ok()) { NRstep(1); return 'ok'; }
     NRstep(1, () => __vt.tick(1 / 60));
+    const g = NR.activeFork;
+    if (g && !g.write) { const p = g.posts.find(q => q.oi === g.fork.a); if (p) NR.lane = p.lane; }   // a steered fork: ride the right sign
     if (i % 12 === 0 && NR.mode === 'ride' && !NR.activeFork) {   // stay on the road: dodge, as the autopilot does
       const near = NR.objs.filter(o => !o.hit && o.d - NR.dist > 0 && o.d - NR.dist < 22 && (o.type === 'obstacle' || o.type === 'puddle'));
       if (near.some(o => o.lane === NR.lane)) NR.lane = [0, 1, 2].find(l => !near.some(o => o.lane === l)) ?? NR.lane;

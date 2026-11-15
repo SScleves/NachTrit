@@ -332,3 +332,25 @@ Report: `reports/dt-payoff.md`. Items 3 (the Amsterdam ending) and 4 (the shop) 
   `words`); `--die-after-stop` puts the lamp out 40 m after the stop. In the always-right collecting mode a restart counts as a
   death (FAIL). `qa/dt/lamp-balance.mjs` rides through a restart and has a column for it. `node qa/dt/payoff-shots.mjs`
   saves the phase 5 frames on the GPU (`--jobs word,signs,dawn,stop`, `--probe ids` lists lamps and shop signs per level).
+
+## 14. Writing mode (phase 6, branch `dt/typing`, 15 Nov 2026)
+
+Report: `reports/dt-typing.md`. The player types the gap instead of riding through a sign. Rules to keep when you touch it:
+- **Pure rules.** `src/match.js` (the matcher: right, typo, wrong, empty; `markDiff` for the marked letters) and `src/write.js`
+  (the ladder `settings.write` 0 to 3, `writeKind`, `wantOf`, `writeBudget`, `WRITE_FARE`, `WRITE_STEPS`). Tested in
+  `qa/test/typing.test.mjs` (74 matcher cases). No edit distance: one letter off is wrong. A missing accent or trema, or y for
+  ij, is a typo: it counts for the ride but moves the item one box, not two.
+- **On the road** (`src/plan.js`): a fork is written or not when it is planned (`fork.write`). A written fork has one sign over
+  the middle of the road ("…", then what he sent), no fences, and a budget of the reading budget plus 2 s plus 0.45 s a letter.
+  The filler before an entry with a written fork has no obstacles in its last 30 m (wisps stay): the field may have the keys
+  there. With writing off nothing here runs and the seeded rides are the same as main.
+- **On screen** (`src/writeui.js`): the field is the card's gap (`WSLOT` in `src/hud.js`). Enter sends and is the go key,
+  Escape gives up, the field keeps every key while it has focus (`src/input.js` lets it), the desktop focuses it, a phone waits
+  for a tap. A phone with the keyboard open (or any portrait window under 600 px high) gets `body.cramped`: the picture is drawn
+  into the visual viewport and the card sits just above the keys.
+- **The verdict** (`resolveFork` in `src/flow.js`): `match(fork.typed, wantOf(fork))`; a miss takes the same why card (letters
+  marked), return queue and learner model as a steered one; a clean written item moves two boxes and counts in the item's
+  fifth number. The save: `settings.write`, `wstars`, and the paste code's writing section after everything an older page reads.
+- **Checks.** `node qa/ride.mjs 75 --write 3 --typist mix` rides with a typist through the field (right, wrong, typo, slow);
+  `node qa/dt/reading-time.mjs <base> 75 --gpu --write 3` shows the bike waiting a written fork's whole budget;
+  `flock /tmp/nachtrit-browser.lock node qa/dt/write-shots.mjs` saves the frames on the GPU at laptop, phone and phone-with-keyboard.
