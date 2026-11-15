@@ -30,7 +30,7 @@ const KEYS = [
   ['Writing mode: give up on this gap', 'Esc', 'Swipe up'],
   ['Close a screen, skip the intro', 'Esc', '✕ at the top'],
 ];
-const kbd = s => s.split('  ').map(k => `<kbd>${esc(k)}</kbd>`).join(' ');
+const kbd = s => s.split('  ').map(k => k === 'or' ? '<span class="or">or</span>' : `<kbd>${esc(k)}</kbd>`).join(' ');
 function draw() {
   const keys = KEYS.map(([what, k, t]) => `<tr><th>${esc(what)}</th><td class="k">${TOUCH ? esc(t) : kbd(k)}</td></tr>`).join('');
   const tasks = Object.keys(TASK_LINES).map(id => `<li><span class="tl" style="color:${TASKS[id].color}">${esc(TASKS[id].label)}</span> ${esc(TASK_LINES[id])}</li>`).join('');

@@ -94,7 +94,7 @@ function drawWords(fill) {
   $('b_count').textContent = !all.length ? '' : list.length === all.length ? `${all.length} word${all.length === 1 ? '' : 's'} met` : `${list.length} of the ${all.length} words met`;
   $('b_list').innerHTML = !all.length ? '<p class="bempty">No words yet. The words you meet on a ride show up here, with how well you know them.</p>'
     : !list.length ? '<p class="bempty">No words with this town and strength.</p>'
-    : list.map(w => `<div class="bw"><span class="pic">${pictogram(w.nl)}</span><div class="bt"><b>${esc(w.nl)}</b><span>${esc(w.en)}</span><small>${esc(name(w.town))}</small>${w.written ? `<small class="wr">✎ written right ${w.written === 1 ? 'once' : w.written + ' times'}</small>` : ''}</div>`
+    : list.map(w => `<div class="bw"><span class="pic">${pictogram(w.nl)}</span><div class="bt"><b>${esc(w.nl)}</b><span>${esc(w.en)}</span> <small>${esc(name(w.town))}</small>${w.written ? `<small class="wr">✎ written right ${w.written === 1 ? 'once' : w.written + ' times'}</small>` : ''}</div>`
       + `${dots(w.box)}<button class="say" data-say="${esc(w.nl)}" aria-label="Hear ${esc(w.nl)}">🔊</button></div>`).join('');
   const p = practiceLevel();
   $('b_practice').disabled = !p;
