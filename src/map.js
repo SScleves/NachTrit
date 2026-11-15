@@ -119,7 +119,7 @@ function rideTo(target) {   // ride the road to an open town, through the towns 
   mapAnim = requestAnimationFrame(step);
 }
 addEventListener('keydown', e => {
-  if ($('map').style.display === 'none' || S.mode !== 'start' || $('book').style.display !== 'none' || $('shop').style.display !== 'none') return;
+  if ($('map').style.display === 'none' || S.mode !== 'start' || $('book').style.display !== 'none' || $('shop').style.display !== 'none' || $('help').style.display !== 'none') return;
   const T = towns();
   if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { const n = T.findIndex((t, i) => i > mapAt && townOpen(t)); if (n >= 0) rideTo(n); e.preventDefault(); }
   else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { let n = -1; for (let i = mapAt - 1; i >= 0; i--) if (townOpen(T[i])) { n = i; break; } if (n >= 0) rideTo(n); e.preventDefault(); }
@@ -191,7 +191,7 @@ $('t_close').onclick = closeTown;
 function openMap() {
   startArt.off(); warmUp(); initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   for (const id of ['start', 'summary', 'mission']) $(id).style.display = 'none';
-  $('map').style.display = 'flex'; $('shop').style.display = 'none'; drawWorld(); closeTown(); shopLabel(); endingButton();   // the shop button shows the purse
+  $('map').style.display = 'flex'; $('shop').style.display = 'none'; $('help').style.display = 'none'; drawWorld(); closeTown(); shopLabel(); endingButton();   // the shop button shows the purse
   S.mode = 'start';
 }
 let pendingLevel = null;

@@ -32,6 +32,7 @@ import { assembled, esc, fareRow, flash, hideCard, markedForm, say, toast, whyCa
 import { chime, initAudio } from './audio.js?v=48';
 import { speak, speakSeq } from './speech.js?v=48';
 import { G } from './signs.js?v=48';
+import { ambRide } from './ambience.js?v=48';
 import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=48';
 import { endingDue, playEnding } from './ending.js?v=48';
 import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=48';
@@ -39,7 +40,7 @@ import { bagReset, fareNow, fitView, handed, openPractice, paidLine, payFare, se
 
 // ---------- game flow ----------
 function start(lv) {
-  startArt.off(); setL(lv || null);
+  startArt.off(); setL(lv || null); ambRide();
   setLaneX((L && L.lanes === 2) ? LANES2 : LANES3);
   setSpeeds(L ? L.speed : BASE_SPEED, L ? L.maxSpeed : MAX_SPEED);
   for (const id of ['start', 'summary', 'mission', 'map']) $(id).style.display = 'none';

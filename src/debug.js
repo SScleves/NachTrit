@@ -17,6 +17,7 @@ import { clearWindow, guardOf, upMeaning, windowOf } from './moves.js?v=48';
 import { openMission } from './map.js?v=48';
 import { paidLine, payTikkie } from './wallet.js?v=48';
 import { update } from './main.js?v=48';   // later modules, through the hub
+import './help.js?v=48';   // keeps the order the game's code runs in
 
 // the lamp's numbers (drain, wisp, right-answer refuel, cap, go-key bonus) are TUNE in src/lamp.js; the bots change them through NRTUNE
 window.NRTUNE = TUNE;

@@ -22,6 +22,8 @@
   #hud .pill { font-variant-numeric:tabular-nums; }
   #lampwrap { width:min(42vw,300px); flex:0 1 auto; }
   #streakpill { display:none; } #streakpill.on { display:block; }
+  #soulspill small .sh { display:none; }
+  @media (max-width: 520px) { #soulspill small .lg { display:none; } #soulspill small .sh { display:inline; } }
   #hud:not(.endless) #distpill { display:none; }
   #lampbar { height:11px; border-radius:4px; background:#1b1f2a; overflow:hidden; margin-top:4px; }
   #lampfill { height:100%; width:70%; background:linear-gradient(90deg,#b9c9d1,#eef5f8); box-shadow:0 0 10px #cfe0e8; transition:width .25s; }
@@ -51,6 +53,12 @@
   #start .hint { text-shadow:0 1px 3px #000; }
   .link { pointer-events:auto; background:none; border:0; color:#b8c0cc; text-decoration:underline; font-size:14px; cursor:pointer; margin-top:2px; padding:6px; }
   @media (max-height: 560px), (max-width: 480px) { #start .hint { display:none; } }
+  /* the first open: three.js, the game and its models take a few seconds; Start waits for them (at most 8 s for the models) */
+  #go[disabled] { opacity:.4; cursor:default; }
+  #loading { margin:10px auto 0; max-width:280px; color:#aab3bf; font-size:13px; text-shadow:0 1px 3px #000; }
+  #loading.done { display:none; }
+  #lbar { height:3px; background:rgba(255,255,255,.12); border-radius:2px; overflow:hidden; margin:0 auto 7px; }
+  #lfill { display:block; height:100%; width:4%; background:#ffd27a; transition:width .3s; }
   /* the mission card: a long road scrolls inside the overlay (centred while it fits), Ride and Back stay at the bottom of the screen */
   #mission { overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; align-items:flex-start; padding-bottom:0; }
   #mission .box { margin:auto; padding-top:max(12px, env(safe-area-inset-top)); }
@@ -192,6 +200,28 @@
   #shop .si.done .ic { filter:grayscale(1); opacity:.6; }
   #sh_msg { margin-top:10px; font-size:14px; color:var(--good); min-height:1.4em; } #sh_msg.bad { color:#ff8b84; }
   @media (max-width: 480px) { #shop { padding:0; } #shop .bbox { border-radius:0; height:100%; border:0; } #shop .si { gap:9px; } #shop .si .buy { min-width:92px; padding:10px; } }
+  /* how to play (src/help.js): the shop's sheet, one column that scrolls */
+  #map #helpbtn { font-size:clamp(14px,1.5vw,17px); font-weight:500; padding:10px 22px; background:rgba(10,14,20,.55); border:1px solid rgba(255,255,255,.28); color:var(--ink); border-radius:6px; margin:0; }
+  #help { padding:12px; z-index:5; }
+  #help .bbox { width:min(100%,680px); max-height:100%; display:flex; flex-direction:column; background:rgba(9,12,18,.97); border:1px solid rgba(255,255,255,.12); border-radius:14px; text-align:left; }
+  #help .bhead { display:flex; justify-content:space-between; align-items:center; padding:12px 14px 4px; }
+  #help .bhead h1 { font-size:24px; margin:0; letter-spacing:.06em; }
+  #h_scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:4px 16px 18px; -webkit-user-select:text; user-select:text; }
+  #h_body { font-size:14px; line-height:1.5; color:#d8d4c8; }
+  #h_body p { margin:6px 0; } #h_body .lead { font-size:15px; color:#e8e4d8; }
+  #h_body h3 { color:#ffd27a; font-size:12px; letter-spacing:.12em; text-transform:uppercase; margin:18px 0 6px; }
+  #h_body .note { color:#aab3bf; font-size:13px; }
+  #h_body table.hk { width:100%; border-collapse:collapse; }
+  #h_body .hk th { text-align:left; font-weight:400; color:#d8d4c8; padding:6px 10px 6px 0; border-top:1px solid rgba(255,255,255,.07); vertical-align:top; }
+  #h_body .hk td { text-align:right; padding:6px 0; border-top:1px solid rgba(255,255,255,.07); white-space:nowrap; color:#e8e4d8; vertical-align:top; }
+  #h_body kbd { display:inline-block; min-width:1.9em; text-align:center; font:600 13px "Segoe UI",system-ui,sans-serif; padding:2px 6px; border:1px solid rgba(255,255,255,.3); border-bottom-width:2px; border-radius:5px; background:rgba(255,255,255,.05); }
+  #h_body ul { list-style:none; padding:0; margin:4px 0; }
+  #h_body .ht li { padding:4px 0; }
+  #h_body .tl { display:inline-block; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; padding:1px 9px; border:1px solid currentColor; border-radius:999px; margin-right:6px; }
+  #h_body .tag { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; padding:1px 8px; border-radius:999px; background:#e8e4d8; color:#0b0e16; margin-right:4px; }
+  #h_body .hi-l li { display:flex; gap:8px; padding:5px 0; border-top:1px solid rgba(255,255,255,.06); } #h_body .hi-l .hi { flex:0 0 26px; font-size:20px; text-align:center; } #h_body .hi-l b { color:#ffd27a; font-weight:600; margin-right:4px; white-space:nowrap; }
+  #h_body .hs { display:flex; gap:8px; flex-wrap:wrap; } #h_body .hs .btn { margin:0; flex:1 1 160px; min-height:46px; }
+  @media (max-width: 480px) { #help { padding:0; } #help .bbox { border-radius:0; height:100%; border:0; } #h_body .hk td { white-space:normal; max-width:46%; } #h_body .hi-l li { display:block; } #h_body .hi-l .hi { display:inline-block; width:26px; } }
   #bagpill { pointer-events:auto; cursor:pointer; white-space:nowrap; }
   #bagpill[hidden] { display:none; }
   #bag i { font-style:normal; position:relative; margin-right:3px; display:inline-block; transition:opacity .3s; }
@@ -272,10 +302,13 @@
   @media (max-width: 520px) {
     #distpill { display:none; }
     /* phone: keep the pills clear of the sound button, and let the wallet flash sit under the pill so the row never grows */
-    #hud { padding-right:48px; gap:6px; }
-    #hud .pill { padding:6px 8px; font-size:16px; }
-    #hud .pill small { font-size:10px; }
-    #lampwrap { width:auto; flex:1 1 auto; min-width:38vw; }
+    /* one row from 320 to 430 px: lamp, wallet, delivered (labelled Home), streak, then the sound button. The lamp takes what
+       is left (never under 56 px); the others keep their width and their numbers stay on one line */
+    #hud { padding-right:46px; gap:5px; left:8px; right:8px; }
+    #topright { right:8px; }
+    #hud .pill { padding:5px 7px; font-size:15px; flex:0 0 auto; white-space:nowrap; }
+    #hud .pill small { font-size:9px; letter-spacing:.05em; }
+    #hud #lampwrap { width:auto; flex:1 1 0; min-width:56px; }
     #walletpill { position:relative; }
     #walletfx { position:absolute; left:0; right:0; top:100%; margin:3px 0 0; text-align:center; text-shadow:0 1px 4px #000; }
     /* the bag leaves the full row: bottom right, above the lane bar, where the thumb taps it for the crib note */
@@ -294,7 +327,7 @@
     <div class="pill" id="lampwrap"><small>Lamp</small><div id="lampbar"><div id="lampfill"></div></div></div>
     <div class="pill" id="walletpill"><small>Wallet</small><span id="wallet">€ 0,00</span><span id="walletfx"></span></div>
     <div class="pill" id="bagpill" hidden role="button" aria-label="Bag"><small>Bag</small><span id="bag"></span></div>
-    <div class="pill"><small>Delivered</small><span id="souls">0</span></div>
+    <div class="pill" id="soulspill"><small><span class="lg">Delivered</span><span class="sh">Home</span></small><span id="souls">0</span></div>
     <div class="pill" id="streakpill"><small>Streak</small><span id="streak">0</span></div>
     <div class="pill" id="distpill"><small>Distance</small><span id="dist">0 m</span></div>
   </div>
@@ -310,7 +343,8 @@
       <h1>NACHTRIT</h1>
       <div class="sub">Cycle home. Understand the dead before dawn.</div>
       <div class="premise">The mist took the language. Every word said right brings a piece back.</div>
-      <button class="btn" id="go">Start</button>
+      <button class="btn" id="go" disabled>Start</button>
+      <div id="loading" role="status"><div id="lbar"><i id="lfill"></i></div><span id="ltext">Loading the night.</span></div>
       <div><button class="link" id="replay">Watch the intro again</button></div>
       <div class="hint">Left / right: arrow keys, A / D, or swipe and tap.<br>Ride through the right sign. Every mistake dims the lamp.</div>
     </div>
@@ -341,7 +375,7 @@
       <div id="mapfoot" style="position:relative;z-index:1;text-align:center;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none">
         <div class="maplegend"><span class="kb">LEFT / RIGHT: RIDE <i>·</i> ENTER or TAP: GO IN <i>·</i></span><span class="tp">TAP A TOWN TO RIDE THERE <i>·</i></span> <span>GREEN EASY, RED HARD</span></div>
         <div class="mapline"></div>
-        <div class="mapbtns"><button class="btn ghost" id="bookbtn">Word book</button><button class="btn ghost" id="shopbtn">Shop</button><button class="btn ghost" id="endingbtn" style="display:none">Watch the ending</button><button class="btn ghost" id="endless">Endless night (everything, hard)</button></div>
+        <div class="mapbtns"><button class="btn ghost" id="bookbtn">Word book</button><button class="btn ghost" id="shopbtn">Shop</button><button class="btn ghost" id="helpbtn">How to play</button><button class="btn ghost" id="endingbtn" style="display:none">Watch the ending</button><button class="btn ghost" id="endless">Endless night (everything, hard)</button></div>
       </div>
       <div id="town" style="position:absolute;z-index:3;left:50%;bottom:0;transform:translate(-50%,105%);transition:transform .3s;width:min(96vw,760px);background:var(--card);border:1px solid rgba(255,255,255,.12);border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));pointer-events:auto">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div><div class="who" style="color:var(--dim);font-size:11px;letter-spacing:.12em;text-transform:uppercase" id="t_tier"></div><h1 style="font-size:28px;margin:0" id="t_name"></h1></div><button class="ico" id="t_close">✕</button></div>
@@ -397,6 +431,12 @@
       </div>
     </div>
   </div>
+  <div class="overlay" id="help" style="display:none">
+    <div class="bbox" role="dialog" aria-label="How to play">
+      <div class="bhead"><h1>How to play</h1><button class="ico" id="h_close" aria-label="Close">✕</button></div>
+      <div id="h_scroll"><div id="h_body"></div></div>
+    </div>
+  </div>
   <div class="overlay" id="book" style="display:none">
     <div class="bbox" role="dialog" aria-label="Word book">
       <div class="bhead"><h1>Word book</h1><button class="ico" id="b_close" aria-label="Close">✕</button></div>
@@ -428,6 +468,15 @@
 
 <script>window.NR_VERSION = 48;   /* the release: every local script tag below carries it as ?v=, so a release never mixes a new index.html with old cached files. Bump with node qa/check-versions.mjs --bump */</script>
 <script>window.onerror=(m,src,l,c)=>{document.getElementById('err').textContent+=`${m} (${l}:${c})\n`;};</script>
+<script>   /* the loading line on the title (index.html #loading): the models report in (src/models.js), the boot calls NRready (src/loop.js) */
+(() => {
+  const el = id => document.getElementById(id); let ready = false;
+  window.NRloaded = (n, of) => { if (ready) return; el('ltext').textContent = `Loading the models: ${n} of ${of}.`; el('lfill').style.width = (20 + 80 * n / of) + '%'; };
+  window.NRready = () => { if (ready) return; ready = true; el('loading').classList.add('done'); const b = el('go'); b.disabled = false; if (el('start').style.display !== 'none') b.focus({ preventScroll: true }); };
+  el('lfill').style.width = '10%';
+  setTimeout(() => { if (!ready) el('ltext').textContent = 'Still loading. A slow line takes a while the first time. If nothing moves, reload the page.'; }, 20000);
+})();
+</script>
 <script src="data.js?v=48"></script>
 <script src="levels.js?v=48"></script>
 <script src="content/district2.js?v=48"></script>

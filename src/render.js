@@ -10,6 +10,9 @@ if (NODES) await renderer.init();   // WebGPU when the browser has it, otherwise
 const MAX_ANISO = NODES ? renderer.getMaxAnisotropy() : renderer.capabilities.getMaxAnisotropy();
 let DPR = Math.min(devicePixelRatio, POST ? 1.0 : 1.5); renderer.setPixelRatio(DPR);
 function setDPR(v) { DPR = v; }   // the loop and NRsetDPR lower it (an imported binding is read-only)
+// a slow GPU: the loop lowers the pixel ratio first, to its floor, and only then drops the bloom (dropFx); the rest of the look stays
+let LOWFX = false;
+function dropFx() { LOWFX = true; if (bloomPass) bloomPass.enabled = false; }
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 document.body.prepend(renderer.domElement);
@@ -60,7 +63,7 @@ function buildPost() {
   inkPass.uniforms.tDepth.value = sceneRT.depthTexture;   // ShaderPass clones its uniforms, and r187 refuses to clone a render target's texture (it leaves null)
   composer.addPass(inkPass);
   bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.floor(innerWidth / 4), Math.floor(innerHeight / 4)), 0.42, 0.3, 0.8);   // r187's blur kernels are twice as wide as r152's: less strength and radius for the same glow
-  composer.addPass(bloomPass);
+  composer.addPass(bloomPass); bloomPass.enabled = !LOWFX;
   gradePass = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(w, h) }, danger: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
@@ -116,5 +119,5 @@ lampLight.target.position.set(0, 0.2, -20);
 scene.add(lampLight, lampLight.target);
 const clueLight = new THREE.SpotLight(0xe8f0f4, 0, 30, Math.PI / 14, 0.7, 1.0); clueLight.position.set(0, 9, 0); scene.add(clueLight, clueLight.target);
 
-export { bloomPass, camera, clueLight, composer, DPR, gradePass, hemiLight, inkPass, lampLight, MAX_ANISO, nodePost, postSize, render, renderer,
+export { bloomPass, camera, clueLight, composer, DPR, dropFx, LOWFX, gradePass, hemiLight, inkPass, lampLight, MAX_ANISO, nodePost, postSize, render, renderer,
   scene, setDPR };

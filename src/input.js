@@ -6,7 +6,7 @@ import { renderer } from './render.js?v=48';
 import { flag, LANE_X, S, setFlag } from './state.js?v=48';
 import { card, endWhy, setToastT, toastT } from './hud.js?v=48';
 import { DUCK, upMeaning } from './moves.js?v=48';
-import './speech.js?v=48';   // keeps the order the game's code runs in
+import './ambience.js?v=48';   // keeps the order the game's code runs in
 
 // ---------- input ----------
 function steer(dir) { if (S.mode !== 'ride') return; S.lane = clamp(S.lane + dir, 0, LANE_X.length - 1); }

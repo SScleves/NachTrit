@@ -8,7 +8,7 @@ import { onReviewRoad } from './review.js?v=48';
 import { VOICES } from './voice.js?v=48';
 import { $, clamp, FARES, lerp, NODES, rnd, ROAD_W, smooth, THREE } from './engine.js?v=48';
 import { MSAA, setMSAA } from './render-nodes.js?v=48';
-import { camera, clueLight, composer, DPR, gradePass, hemiLight, lampLight, nodePost, postSize, render, renderer, scene, setDPR } from './render.js?v=48';
+import { camera, clueLight, composer, DPR, dropFx, LOWFX, gradePass, hemiLight, lampLight, nodePost, postSize, render, renderer, scene, setDPR } from './render.js?v=48';
 import { aurora, skyDome } from './sky.js?v=48';
 import { bend, hillAt, hills, keepBehind, KERB_W, kerbL, kerbR, landL, landR, RIB_STEP, rise, roadRib, setHillPhase, updateRibbon, verge, vergeL,
   vergeR, waterRib } from './road.js?v=48';
@@ -16,6 +16,7 @@ import { LAMP_CONE_MAT, LAMP_HALO_MAT, LAMP_POOL_MAT, LAMP_STREAK_MAT, PG, WIN_G
 import { skyBands, tintFar } from './backdrop.js?v=48';
 import { scenery, sceneryPlace, theme, wieven } from './scenery.js?v=48';
 import { modelsReady } from './models.js?v=48';
+import { ambTick } from './ambience.js?v=48';
 import { beam, bike, drawFace, faceState, follower, mountPassenger, rackGhost, rider, riderTick, setFace, setFaceState } from './rider.js?v=48';
 import { bigSign, G, signpost } from './signs.js?v=48';
 import { ghostFigure } from './cast.js?v=48';
@@ -58,11 +59,13 @@ function warmUp() {
 
 // ---------- update ----------
 const clock = { last: performance.now(), getDelta() { const n = performance.now(), d = (n - this.last) / 1000; this.last = n; return d; } };   // THREE.Clock is deprecated since r183
+const DPR_MIN = TOUCH ? 0.6 : 0.7;   // how low the pixel ratio may go before an effect is dropped (a phone's pixels are small)
+let camDip = 0;   // how far the camera is down with a duck, metres
 function update(dt) {
   S.t += dt;
   // intro camera
   if (S.mode === 'intro') {
-    S.introT += dt; const k = smooth(clamp(S.introT / 3.6, 0, 1));
+    S.introT += dt; const k = smooth(clamp(S.introT / 3.6, 0, 1)); camDip = 0;
     camera.position.set(0, lerp(22, 2.85, k), lerp(14, 6.4, k));
     camera.lookAt(0, lerp(0, 1.25, k), lerp(-30, -8, k));
     if (S.introT > 3.6) { S.mode = 'ride'; if (S.dawnCard) { dawnCard(S.dawnCard); S.dawnCard = null; } else if (S.introLine) { say(S.introLine[0], 'good', S.introLine[1], 4); speak(S.introLine[0]); S.introLine = null; } else say(L ? L.mission.where : 'Ride through the right sign.', 'good', null, 2.2); }   // introLine: after a restart at the bus stop
@@ -285,7 +288,7 @@ function update(dt) {
       }
       // the very first gate of a first ride waits, just off the signs, until he steers (a key, a swipe, or NR.lane set by the harness)
       if (g.hold && S.laneN !== g.laneN0) { g.hold = false; if (S.held) { S.held = false; setToastT(Math.min(toastT, 1.2)); } }
-      if (g.hold) { k = Math.min(k, Math.max(0, -z - HOLD_AT) / 12); if (!S.held && S.slow < 0.12) { S.held = true; say('Ride through the lit sign.', 'good', 'The bike waits. Steer with ← → or a swipe.', 600); } }
+      if (g.hold) { k = Math.min(k, Math.max(0, -z - HOLD_AT) / 12); if (!S.held && S.slow < 0.12) { S.held = true; say('Ride through the lit sign.', 'good', TOUCH ? 'The bike waits. Swipe left or right.' : 'The bike waits. Steer with ← →.', 600); } }
       if (g.go) k = L ? 0.85 : 0.9;   // he pressed go: reading time was the most he could wait, never forced; S.slow eases back up
       S.slowTarget = k;
     }
@@ -319,7 +322,9 @@ function update(dt) {
     const ty = 2.85 + sn * 0.8 - fz * 0.6 - lk * 0.8, tz = 6.4 + sf * 2.6 - fz * 2.4 - lk * 2.4;   // low and close, nearer pavement height as in the reference
     const follow = camera.aspect < 1 ? 0.85 : 0.45;   // phones: keep the bike in frame
     camera.position.x = lerp(camera.position.x, S.x * follow, dt * 4);
+    camera.position.y -= camDip;   // the duck's dip rides on top of the chase height and leaves it as it was
     camera.position.y = lerp(camera.position.y, ty, dt * (lk ? 5 : 2.5));
+    camDip = 0.5 * duckK(S.duckT); camera.position.y += camDip;   // he ducks, the camera ducks with him: the bar sweeps over the picture (phase 8, phone size)
     camera.position.z = lerp(camera.position.z, tz, dt * (lk ? 5 : 2.5));
     camera.fov = lerp(camera.fov, 60 + sf * 10 + fz * 22, dt * 3); camera.updateProjectionMatrix();
     camera.lookAt(S.x * (camera.aspect < 1 ? 0.7 : 0.3) + bend(-14) * 0.6, 1.25 + fz * 0.4 + (hills ? rise(-14) * 0.75 : 0), -8 - fz * 6);
@@ -375,7 +380,9 @@ function loop() {
   if (document.hidden || raw > 0.25 || rideFrames < 150) { frameAcc = 0; frameN = 0; }   // the first seconds of a ride still compile pipelines: they do not count
   else if (S.mode === 'ride') { frameAcc += raw; if (++frameN >= 90) { const avg = frameAcc / frameN; frameAcc = 0; frameN = 0;
     if (avg > 0.028 && NODES && MSAA && composer && !window.NRnoAutoDPR) { setMSAA(0); nodePost(); }
-    else if (avg > 0.028 && DPR > 0.7 && !window.NRnoAutoDPR) { setDPR(Math.max(0.7, DPR - 0.25)); renderer.setPixelRatio(DPR); postSize(); } } }
+    else if (avg > 0.028 && DPR > DPR_MIN && !window.NRnoAutoDPR) { setDPR(Math.max(DPR_MIN, DPR - 0.25)); renderer.setPixelRatio(DPR); postSize(); }
+    else if (avg > 0.028 && !LOWFX && !NODES && composer && !window.NRnoAutoDPR) dropFx(); } }   // the pixel ratio first; only at its floor the bloom goes
+  ambTick(dt);   // the night's sound (src/ambience.js): nothing until the audio context exists
   if (S.mode === 'cine') cineTick(dt);
   else if (S.mode !== 'start') update(dt);
   else { // idle drift on the title
@@ -416,6 +423,8 @@ if (q.has('shot')) {
   const img = new Image(); img.src = renderer.domElement.toDataURL(); img.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1'; document.body.appendChild(img);
 }
 startArt.on3d();   // the title screen in 3D, now the world and the shots are up (only while the start screen is still showing)
+// Start waits for the models (the first open fetches them; up to 8 s on a slow line), then the loading line goes (index.html)
+Promise.race([modelsReady, new Promise(r => setTimeout(r, 8000))]).then(() => { if (window.NRready) window.NRready(); });
 loop();
 
 export { update, warmUp };

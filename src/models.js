@@ -74,6 +74,7 @@ function windmillModel() {   // the stellingmolen: body, stage and cap as one ki
 }
 const modelsReady = (async () => {
   const loader = new GLTFLoader(), v = window.NR_VERSION || 0;
+  let got = 0; const done = () => { got++; if (window.NRloaded) window.NRloaded(got, MODEL_FILES.length); };   // the title's loading line
   await Promise.all(MODEL_FILES.map(async name => {
     try {
       const root = (await loader.loadAsync(`assets/models/${name}.glb?v=${v}`)).scene.children[0];
@@ -83,6 +84,7 @@ const modelsReady = (async () => {
       part.scene = root; if (name === 'windmill') part.sails = root.getObjectByName('sails');
       MODELS[name] = part;
     } catch (e) { console.warn('model ' + name + ' not loaded, the primitive stays:', e && e.message); }
+    done();
   }));
   if (MODELS.rider) riderModel();
   return MODELS;
