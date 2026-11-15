@@ -129,7 +129,7 @@ function planSentence(entry) {
   const st = { entry, chosen: [], forks: entry.parts.filter(p => typeof p !== 'string'), wrong: 0, fare: FARES.fareFor(entry, S.fareTier) || 0, lostAt: -1 };
   if (entry.again) st.fare = FARES.halfFare(st.fare);   // a returned item pays half
   st.fare *= S.fareK;   // a trophy ride pays double
-  if (entryWrites(entry)) st.fare = Math.round(st.fare * WRITE_FARE);   // a written gap pays half as much again (BACKLOG A2)
+  if (entryWrites(entry)) st.fare = Math.floor(st.fare * WRITE_FARE / 10) * 10;   // a written gap pays half as much again (BACKLOG A2), floored to 10 cents as every fare is, so the fare in words (FARES.euroToWords snaps to 10 cents) says the same amount
   if (entry.look) { // the thing stands beside the road, the signs come right after it
     const d0 = S.planCursor + 16; const pr = PROPS[entry.prop] || PROPS.boom; const side = entry.side === 'links' ? -1 : 1;
     const mesh = pr.make(entry.value); if (pr.scale) mesh.scale.setScalar(pr.scale); if (mesh.userData.faceRoad) mesh.rotation.y = side < 0 ? Math.PI : 0; if (entry.prop === 'water' && side > 0) mesh.rotation.y = Math.PI;
