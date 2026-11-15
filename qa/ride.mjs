@@ -28,6 +28,7 @@
 //   --carry ids  own one of each of these shop items (comma list of stroop, bell, treats, crib; src/items.js) before the ride, so
 //               the ride carries them; with crib the bot presses H at every fork with a crib note until it is used
 //   --no-dodge  the bot does not steer round obstacles and puddles (it still answers and collects): rides into the dead, for the bell
+//   --moves-off  the planner lays no stretches (?moves=0): the ride must equal the one before phase 7, number for number
 //   --no-moves  the bot does not jump or duck (phase 7): it rides into every barrier and bar, for the hits and the clogs
 // Phase 7 (moves and hazards): the bot jumps the barriers and ducks the bars through the game's own up and down keys
 // (window.NRmoveBot in src/debug.js, every 12 frames as it steers), dodges cars, and picks up power-ups as it does wisps. Every
@@ -74,7 +75,7 @@ const pos = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && VALUED.inclu
 const levels = (pos[0] || '1').split(',').map(s => s.trim()).filter(Boolean).map(s => /^\d+$/.test(s) ? +s : s);   // ids, or practice and trophy-<town> (with --keep)
 const opt = {
   base: val('base', ''), gpu: flag('gpu'), draw: flag('draw'), shots: flag('shots'), seed: val('seed', '1'), collect: !flag('ignore'), dieAfterStop: flag('die-after-stop'), miss: +val('miss', 0) || 0, teach: flag('teach'), keep: flag('keep'), missOnly: String(val('miss-only', '')).split(',').map(s => +s.trim()).filter(Boolean),
-  carry: String(val('carry', '')).split(',').map(s => s.trim()).filter(Boolean), noDodge: flag('no-dodge'), noMoves: flag('no-moves'),
+  carry: String(val('carry', '')).split(',').map(s => s.trim()).filter(Boolean), noDodge: flag('no-dodge'), noMoves: flag('no-moves'), movesOff: flag('moves-off'),
   write: Math.max(0, Math.min(3, +val('write', 0) || 0)), typist: val('typist', 'right'), think: +val('think', 1.5), cps: +val('cps', 3),
   chunk: Math.max(12, Math.round((+val('chunk', 300) || 300) / 12) * 12), w: +val('w', 1280), h: +val('h', 800),
   out: val('out', path.join(ROOT, 'qa', 'out', 'ride', new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19))), json: val('json', ''),
@@ -186,6 +187,7 @@ function rideSetup({ collect, miss, draw, shots, dieAfterStop, carry, noDodge, n
     const a = NR.activeFork; if (a && !a.resolved) for (const o of NR.objs) if ((o.type === 'move' || o.car) && !o.hit && o.d > NR.dist && o.d < a.d) R.armedBad++;
     const typing = document.activeElement && document.activeElement.classList.contains('wgap');   // the field has the keys: nothing to jump or duck may be near
     if (typing && NR.objs.some(o => (o.type === 'move' || o.car) && !o.hit && o.d > NR.dist && o.d - NR.dist < 40)) R.typingNear++;
+    for (const o of NR.objs) if (o.car && !o.hit && !o.__k && NR.dist > o.d + 3) { o.__k = 1; R.kinds['car passed'] = (R.kinds['car passed'] || 0) + 1; }   // a car he steered round
     for (const o of NR.objs) if (o.hit && !o.__k && o.kind) { o.__k = 1; const k = o.kind + (o.result ? ' ' + o.result : o.type === 'obstacle' || o.type === 'puddle' || o.type === 'move' ? ' hit' : ''); R.kinds[k] = (R.kinds[k] || 0) + 1; }
   };
   R.each = () => {
@@ -281,7 +283,7 @@ async function rideLevel(browser, base, id) {
   await page.route('**/favicon.ico', r => r.fulfill({ status: 204, body: '' }));
   await page.addInitScript(pageInit, { seed: String(opt.seed), teach: opt.teach, carry: opt.carry });
   const wall0 = Date.now();
-  await page.goto(`${base}?unlock=1&shot=0&level=${id}&renderer=webgl${opt.gpu ? '&gpu=low' : ''}${opt.write ? '&write=' + opt.write : ''}`, { waitUntil: 'load' });
+  await page.goto(`${base}?unlock=1&shot=0&level=${id}&renderer=webgl${opt.gpu ? '&gpu=low' : ''}${opt.write ? '&write=' + opt.write : ''}${opt.movesOff ? '&moves=0' : ''}`, { waitUntil: 'load' });
   // booted: start() has run and the held frame is up (the ?shot path ends with it)
   // (polled from Node: the page's requestAnimationFrame and setTimeout are the harness's own, so waitForFunction cannot poll)
   for (let t = 0; ; t += 250) {

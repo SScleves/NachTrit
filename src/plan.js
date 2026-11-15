@@ -192,8 +192,9 @@ function placeFork(fork, d) {
 // A filler may get a stretch of road of its own, at its start, right after the last delivery's forks: a low barrier to jump
 // with a row of wisps after it, a bar to duck under (wisps after it too), a car in one lane, or a power-up. Its kind, lane and
 // lane come from the ride's own generator (S.moveRand) and its pieces are built in ownDraws: they take none of Math.random's draws. Review road and the first ride's teaching forks get none, nor tier 1's first 200 m of easy wisps.
+const MOVES_OFF = new URLSearchParams(location.search).get('moves') === '0';   // ?moves=0: no stretches at all (qa: the ride is main's, draw for draw)
 function planStretch() {
-  if (!S.moveRand) return null;
+  if (!S.moveRand || MOVES_OFF) return null;
   const kind = pickStretch(rates(L ? S.fareTier : 6, L ? L.obstacles : 'normal'), S.moveRand);
   if (!kind || S.teachPlan > 0 || (S.wispEasy && S.planCursor < 220)) return null;
   const st = stretchPieces(kind, BASE, S.planCursor, S.moveRand, LANE_X.length), objs = [];
