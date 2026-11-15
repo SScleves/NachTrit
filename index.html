@@ -322,6 +322,10 @@
     /* the bag leaves the full row: bottom right, above the lane bar, where the thumb taps it for the crib note */
     #bagpill:not([hidden]) { position:fixed; right:12px; bottom:calc(66px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:4px; padding:8px 10px; }
     #bag i { font-size:18px; margin-right:2px; }
+    /* the toast sits above the bag pill and the lane bar, so neither covers the other */
+    #toast { bottom:calc(max(14vh, 118px) + env(safe-area-inset-bottom)); }
+    /* the keyboard is up (writing mode): the bag moves to the top right, under the sound button, clear of the card */
+    body.cramped #bagpill:not([hidden]) { bottom:auto; top:calc(var(--vvtop,0px) + 56px); }
   }
 </style>
 </head>

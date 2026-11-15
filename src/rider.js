@@ -207,8 +207,8 @@ function offBike(o, limbsOf) {   // the seated and standing poses: the bike and 
 // ---------- the moves (phase 7, src/moves.js): the jump lifts the bike and the dogs, the duck folds him over the bars ----------
 // Only through rider.move, called by the loop every ride frame after it has set the bike's own height and tilt. The duck turns
 // his upper body (the model's body node, or the primitive torso and arms) and his head about the hip, toward the front wheel;
-// at a full duck (0.95 rad since phase 8) the top of his head comes well under the bar (src/hazards.js, at 1.93 m).
-const HIP = new THREE.Vector3(0, 1.07, 0.26), DUCK_ANGLE = 0.95,   // phase 8: folded flat over the bars, so the duck reads at phone size (it was 0.62)
+// at a full duck (1.2 rad since phase 8) the top of his head comes well under the bar (src/hazards.js, at 1.93 m).
+const HIP = new THREE.Vector3(0, 1.07, 0.26), DUCK_ANGLE = 1.2,   // phase 8: folded flat over the bars, his head down behind his shoulders, so the duck reads at phone size (it was 0.62)
   _mv = new THREE.Vector3();
 const moveBase = new WeakMap();   // a piece's own place and tilt before any duck
 let ducked = 0;

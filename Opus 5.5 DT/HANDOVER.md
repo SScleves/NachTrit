@@ -407,3 +407,30 @@ Report: `reports/dt-moves.md`. Rules to keep when you touch it:
   `flock /tmp/nachtrit-browser.lock node qa/dt/moves-shots.mjs` frames every piece, the jump, the duck, the bag and the phone's
   swipes on the GPU.
 
+
+## 16. Phone, loading, night sounds, help, release prep (phase 8, branch `dt/release`, 15 Nov 2026)
+
+Report: `reports/dt-release.md`. Rules to keep when you touch it:
+- **The phone's top row** (`index.html`, `@media (max-width: 520px)`): lamp, wallet, delivered (labelled Home on a phone), streak,
+  then the sound button. The lamp takes what is left (`#hud #lampwrap`, never under 56 px), the others keep their width; the bag
+  leaves the row for the bottom right. A new pill must keep `qa/dt/release-shots.mjs`'s HUD check green at 320 px with € 123,40.
+- **Loading** (`index.html` inline script, `src/models.js`, end of `src/loop.js`): Start is disabled until the models are in or
+  8 s have passed (`NRready`); `NRloaded(n, of)` moves the line. A qa tool that clicks `#go` must wait for it to be enabled
+  (Playwright's click does).
+- **Night sounds** (`src/ambience.js`, after `speech.js` in `main.js`): one bus, low off the road, full on a ride, a quarter while
+  `voiceTalking()`. It has its own generator: **never use `Math.random` there** (the seeded rides). `save.settings.ambience` 0 is
+  mute (absent is on). The levels are in `LEVEL`, per town water and bell in `TOWN_SOUND`. `loop()` calls `ambTick(dt)`, `start()`
+  calls `ambRide()`.
+- **How to play** (`src/help.js`, after `shop.js`): built from `TASKS` and `ITEMS`, so a new task label or item shows up on its
+  own; edit `TASK_LINES` and `KEYS` when a key or a label changes. The map's keys ignore it while it is open.
+- **Duck**: `DUCK_ANGLE` 0.95 in `src/rider.js` and a 0.5 m camera dip (`camDip` in `src/loop.js`), added on top of the chase
+  camera and taken off again, so a ride with no duck is the same to the number. Intro sheet checked after the change.
+- **A slow GPU**: the pixel ratio goes down first (to 0.6 on a touch screen, 0.7 otherwise), and only then the bloom (`dropFx` in
+  `src/render.js`). Ink lines and the grade stay.
+- **The save** writes only `nachtrit.save` now; a write removes the old keys (they are still read and merged on load). qa tools
+  that read stars or flags read them from the save.
+- **The icon** is drawn by `tools/icon/draw.js`; `flock /tmp/nachtrit-browser.lock node tools/icon/build.mjs` writes
+  `assets/icon/*.png` (committed). `manifest.webmanifest` points at them.
+- **Checks.** `flock /tmp/nachtrit-browser.lock node qa/dt/release-shots.mjs` shoots loading, title, map, help, shop, word book, a
+  fork card, a ride with streak and bag, a why card, the end card, the first ride's hold, the duck and the writing field with the
+  keyboard at 320, 375, 390, 430 and 1280, and checks the swipes, the HUD row, the sheets' fit and draw calls.
