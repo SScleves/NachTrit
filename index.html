@@ -207,6 +207,22 @@
   #card .en b.right, #card .nl b.right { color:#9fdc7a; font-style:normal; font-weight:700; text-decoration:none; }
   #card .whyline { font-size:clamp(14px,2.1vw,17px); line-height:1.35; color:var(--ink); margin-top:8px; }
   #card .whyline:empty { display:none; }
+  /* writing mode (PLAN.md phase 6): the gap is a text field; letters of the right form he typed otherwise are underlined red */
+  #card input.wgap { pointer-events:auto; -webkit-user-select:text; user-select:text; font:inherit; font-style:normal; color:#ffd27a; background:rgba(255,210,122,.08); border:0; border-bottom:3px solid #ffd27a; border-radius:4px 4px 0 0; padding:0 4px; margin:0 2px; width:4ch; min-width:4ch; max-width:80vw; text-align:center; outline:none; box-shadow:0 7px 9px -7px #ffd27a; }
+  #card input.wgap:focus { background:rgba(255,210,122,.16); }
+  #card input.wgap:disabled { opacity:1; color:#e8e4d8; border-bottom-color:rgba(232,228,216,.5); box-shadow:none; }
+  #card input.wgap::placeholder { color:rgba(255,210,122,.45); font-size:.75em; }
+  #card u.diff, #toast u.diff { text-decoration:underline 3px #ff6a5e; text-underline-offset:3px; color:#ffb0a8; }
+  #m_write { margin:0 auto 12px; max-width:460px; font-size:13px; color:var(--dim); }
+  #m_write select { pointer-events:auto; font:inherit; color:var(--ink); background:#11151f; border:1px solid rgba(255,255,255,.2); border-radius:8px; padding:6px 8px; margin-left:6px; max-width:100%; }
+  #m_wnote { margin-top:4px; font-size:12px; }
+  #m_wnote:empty { display:none; }
+  /* a phone with the soft keyboard open in writing mode (src/writeui.js): the picture fills the visible part, the card sits just above the keys */
+  body.cramped > canvas { position:fixed; left:0; top:var(--vvtop,0px); }
+  body.cramped #card { top:auto; bottom:calc(var(--kb,0px) + 6px); padding:8px 12px; }
+  body.cramped #card .who, body.cramped #card .fare { display:none; }
+  body.cramped #card .en { margin:2px 0 4px; }
+  body.cramped #toast { bottom:calc(var(--kb,0px) + 46%); }
   #card .en b.slot.later { display:inline-block; min-width:2em; height:1.05em; vertical-align:-0.15em; border-bottom:2px solid rgba(201,214,255,.35); }
   #summary { overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; align-items:flex-start; }
   #summary .box { margin:auto; }
@@ -307,6 +323,7 @@
       <div id="m_fare" style="color:#ffd27a;font-size:13px;margin-top:4px"></div>
       <div style="text-align:left;margin:14px auto;max-width:460px;line-height:1.5" id="m_lines"></div>
       <div id="m_words" style="text-align:left;margin:0 auto 14px;max-width:460px;font-size:13px;color:#c9d6ff;line-height:1.6"></div>
+      <div id="m_write"><label for="m_wsel">Signs or writing</label> <select id="m_wsel"></select><div id="m_wnote"></div></div>
       <div class="mfoot"><button class="btn" id="m_go">Ride</button> <button class="btn ghost" id="m_back">Back</button></div>
     </div>
   </div>

@@ -4,7 +4,8 @@
 import { townDawn } from './payoff.js?v=44';
 import { $, FARES } from './engine.js?v=44';
 import { PICTO, PICTO_ALIAS } from './houses.js?v=44';
-import { DISTRICT_NEED, progress, S, scores, UNLOCK_ALL } from './state.js?v=44';
+import { WRITE_LEVELS } from './write.js?v=44';
+import { DISTRICT_NEED, persist, progress, S, SAVE, scores, UNLOCK_ALL } from './state.js?v=44';
 import { audioCtx, initAudio } from './audio.js?v=44';
 import { startArt } from './intro.js?v=44';
 import './cine.js?v=44';   // keeps the order the game's code runs in
@@ -205,8 +206,22 @@ function openMission(lv) {
   const fresh = lv.practice || lv.trophy ? [] : cand.filter(i => !met.has(i.nl)), three = (fresh.length ? fresh : cand).slice(0, 3);
   $('m_words').innerHTML = three.length ? `<div style="color:var(--dim);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px;text-align:center">${fresh.length ? 'New tonight' : 'Tonight'}</div><div class="wchips">`
     + three.map(i => `<div class="wchip"><span class="pic">${pictogram(i.nl)}</span><div><b>${i.nl}</b><span>${i.w}</span></div></div>`).join('') + '</div>' : '';
+  writeChoice(lv);
   $('mission').style.display = 'flex'; $('mission').scrollTop = 0;
 }
+// writing mode (PLAN.md phase 6): steer the signs, or write the gap, up to a step of the ladder (src/write.js). One setting for
+// every ride, kept in the save; the line under it says what a step writes and the stars earned writing on this road
+function writeChoice(lv) {
+  const sel = $('m_wsel'), cur = SAVE.settings.write || 0;
+  sel.innerHTML = WRITE_LEVELS.map(w => `<option value="${w.id}"${w.id === cur ? ' selected' : ''}>${w.label}</option>`).join('');
+  const note = () => {
+    const v = +sel.value, ws = SAVE.wstars[lv.id] || 0;
+    $('m_wnote').textContent = (v ? WRITE_NOTE[v] : '') + (ws ? `${v ? ' ' : ''}Written here: ${'★'.repeat(ws)}${'☆'.repeat(3 - ws)}.` : '');
+  };
+  sel.onchange = () => { SAVE.settings.write = +sel.value; persist(); note(); };
+  note();
+}
+const WRITE_NOTE = ['', 'You type the Spelling forms; the rest stays signs.', 'Also de or het, and words you have already got right once.', 'Also every one-word gap. Two-word answers stay signs.'];
 // 'Fares here € 1,00 to € 2,90 · best 1284': every fare on this road, signposts and look forks included
 function missionFares(lv, tier) {
   const fares = (lv.items || []).map(i => FARES.fareFor(i, tier) * (lv.fareK || 1)).filter(f => f > 0);

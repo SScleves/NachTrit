@@ -19,14 +19,16 @@ function goNow() {
   card.querySelector('.gohint').textContent = '';
   setFlag('go', 1);
 }
+const inField = e => !!(e.target && e.target.classList && e.target.classList.contains('wgap'));   // writing mode's text field (src/writeui.js) keeps its keys
 addEventListener('keydown', e => {
+  if (inField(e)) return;
   if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (S.mode === 'ride') { goNow(); e.preventDefault(); } }
   else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') steer(-1);
   else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') steer(1);
   else if ((e.key === ' ' || e.key === 'Enter') && (S.mode === 'start' || S.mode === 'cine') && $('start').style.display !== 'none' && $('map').style.display === 'none') { e.stopImmediatePropagation(); e.preventDefault(); $('go').click(); }   // cine: the title screen's 3D shot; the key must not also move the intro it opens past panel 1
 });
 let touchX = null, touchY = 0, touchT = 0;
-addEventListener('touchstart', e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; touchT = performance.now(); }, { passive: true });
+addEventListener('touchstart', e => { if (inField(e)) { touchX = null; return; } touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; touchT = performance.now(); }, { passive: true });
 addEventListener('touchend', e => {
   if (touchX == null) return;
   const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY; const dt = performance.now() - touchT;

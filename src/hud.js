@@ -1,11 +1,12 @@
 // The HUD: the card with the sentence and its gap, the task label and the "again" tag, the why card after a wrong answer,
 // the toast, the fare row, the lanes, first-letter hints and the flash.
 import { TASKS } from './tasks.js?v=44';
+import { markDiff } from './match.js?v=44';
 import { VOICES } from './voice.js?v=44';
 import { $, FARES } from './engine.js?v=44';
 import { L, S } from './state.js?v=44';
 import './plan.js?v=44';   // keeps the order the game's code runs in
-import { speak, TOUCH } from './main.js?v=44';   // later modules, through the hub
+import { speak, TOUCH, writeCard } from './main.js?v=44';   // later modules, through the hub
 
 // ---------- HUD ----------
 const card = $('card'), toast = $('toast');
@@ -27,17 +28,21 @@ function cardTask(fork) {
 }
 // the whole Dutch frame: what is chosen, a glowing slot for this fork, dim slots for the later ones
 const SLOT = '<b class="slot">&nbsp;</b>', SLOT_LATER = '<b class="slot later">&nbsp;</b>';
-function cardFrame(st, idx) {
+// writing mode (PLAN.md phase 6): a written fork's gap is the text field itself; src/writeui.js wires it once the card is up
+const WSLOT = '<input class="wgap" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Write the missing Dutch">';
+const gap = f => f && f.write ? WSLOT : SLOT;
+function cardFrame(st, idx, f) {
   const out = []; let fi = 0;
-  for (const p of st.entry.parts) { if (typeof p === 'string') out.push(p); else { out.push(fi < idx ? st.chosen[fi] : fi === idx ? SLOT : SLOT_LATER); fi++; } }
+  for (const p of st.entry.parts) { if (typeof p === 'string') out.push(p); else { out.push(fi < idx ? st.chosen[fi] : fi === idx ? gap(f) : SLOT_LATER); fi++; } }
   return out.join(' ').replace(/\s+([,.?!])/g, '$1');
 }
 // the card for a sentence fork (build, listen, de/het): the passenger's pickup and the gate both use it
 function forkCard(f, fr) {
   const e = f.entry;
-  if (e.listen) { showCard('Listen', '🔊 …', cardFrame(f.st, f.idx), fr, f); speak(e.nl, false, VOICES.passenger); }
-  else if (e.dehet) showCard('De or het?', e.parts[1], SLOT + ' ' + e.parts[1] + ' <span style="color:#9fb0cc">· ' + e.en + '</span>', fr, f);
-  else showCard('The passenger says', e.en, cardFrame(f.st, f.idx) + (L && L.hint === 'letter' && firstLetterHint(f.o[f.a]) ? ` <span style="color:#9fb0cc">(${firstLetterHint(f.o[f.a])})</span>` : ''), fr, f);
+  if (e.listen) { showCard('Listen', '🔊 …', cardFrame(f.st, f.idx, f), fr, f); speak(e.nl, false, VOICES.passenger); }
+  else if (e.dehet) showCard('De or het?', e.parts[1], gap(f) + ' ' + e.parts[1] + ' <span style="color:#9fb0cc">· ' + e.en + '</span>', fr, f);
+  else showCard('The passenger says', e.en, cardFrame(f.st, f.idx, f) + (L && L.hint === 'letter' && firstLetterHint(f.o[f.a]) ? ` <span style="color:#9fb0cc">(${firstLetterHint(f.o[f.a])})</span>` : ''), fr, f);
+  if (f.write) writeCard(f);
 }
 function hideCard() { card.style.opacity = 0; }   // .fare is left to fade with the rest: showCard always rewrites it
 // ---------- the why card (PLAN.md 3d) ----------
@@ -45,19 +50,21 @@ function hideCard() { card.style.opacity = 0; }   // .fare is left to fade with 
 // why line; the fare. S.whyT counts down from whyBudget(why); meanwhile the bike crawls at the fork speed, stops short of the
 // next fork's reading range and the lamp holds (src/loop.js). ↑, W or a swipe up ends it (src/input.js).
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// a written miss or typo: the right form with the letters he typed otherwise, or left out, marked (src/match.js markDiff)
+const markedForm = (form, typed) => markDiff(form, typed).map(([t, m]) => m ? `<u class="diff">${esc(t)}</u>` : esc(t)).join('');
 let whySeq = -1, whyUp = false;
 function whyCard(fork, said, fareHtml, secs) {
-  const e = fork.entry, right = fork.o[fork.a];
+  const e = fork.entry, right = fork.o[fork.a], wv = fork.wv;   // wv: the verdict on a written fork (src/flow.js)
   let sentence = esc(e.nl), meaning = '';
   if (fork.read) meaning = `= <b class="right">${esc(right)}</b>`;
   else {   // the sentence up to this gap with the right form in it; later gaps stay open
     const out = []; let fi = 0;
-    for (const p of e.parts) { if (typeof p === 'string') out.push(esc(p)); else { out.push(fi < fork.idx ? esc(fork.st.chosen[fi]) : fi === fork.idx ? `<b class="right">${esc(right)}</b>` : SLOT_LATER); fi++; } }
+    for (const p of e.parts) { if (typeof p === 'string') out.push(esc(p)); else { out.push(fi < fork.idx ? esc(fork.st.chosen[fi]) : fi === fork.idx ? `<b class="right">${wv ? markedForm(right, wv.typed) : esc(right)}</b>` : SLOT_LATER); fi++; } }
     sentence = out.join(' ').replace(/\s+([,.?!])/g, '$1');
     if (e.word || e.look || e.listen || e.dehet) meaning = `<span style="color:#9fb0cc">${esc(e.en)}</span>`;
   }
   cardSeq++; whySeq = cardSeq;
-  card.querySelector('.who').innerHTML = said ? `You rode <s>${esc(said)}</s>` : 'No sign chosen';
+  card.querySelector('.who').innerHTML = wv ? (said ? `You wrote <s>${esc(said)}</s>` : 'Nothing written') : said ? `You rode <s>${esc(said)}</s>` : 'No sign chosen';
   card.querySelector('.en').innerHTML = sentence; card.querySelector('.nl').innerHTML = meaning;
   card.querySelector('.whyline').textContent = fork.w || '';
   card.querySelector('.fare').innerHTML = fareHtml || '';
@@ -98,4 +105,4 @@ function assembled(st, upToIdx, mark) {
 }
 function flash(color, a = 0.5) { const f = $('flash'); f.style.background = color; f.style.opacity = a; setTimeout(() => f.style.opacity = 0, 70); }
 
-export { assembled, card, cardSeq, endWhy, esc, fareRow, flash, forkCard, hideCard, say, setToastT, showCard, toast, toastT, whyCard };
+export { assembled, card, cardSeq, endWhy, esc, fareRow, flash, forkCard, gap, hideCard, markedForm, say, setToastT, showCard, toast, toastT, whyCard };
