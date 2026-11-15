@@ -113,12 +113,63 @@ Not touched
 - Panel 9 ("...") left empty as it was.
 - No exclamation marks anywhere, as per voice.
 
-## Ending (draft, awaiting Santi)
+## Ending (decided 15 Nov 2026)
 
-Two drafts of the Amsterdam ending, written and not built, are in
-`Opus 5.5 DT/drafts/ending-drafts.md` (branch `dt/ending`). Draft A: he opens the grammar book and gets to page two.
-Draft B: he leaves it on the shelf in its plastic. Both: dawn on the gracht after level 130, the dead as people again,
-one exchange in Dutch that lands and nobody switches, the ride home over the dyke, the one-cent Tikkie left
-unexplained, the dogs on the sofa, the title. Twelve panels each, English and Dutch, with a stage line per panel in the
-terms of `intro3d/README.md`. Nobody learns the cause in either. The recommendation in that file is A, with the
-tourist beat from B moved in. Santi decides; nothing above this heading changes until he does.
+Santi chose the mix: draft A of `Opus 5.5 DT/drafts/ending-drafts.md`, with B3 (the tourist, "Een beetje.") right after A2
+and B10 (the dogs had to go out) in place of A11. Thirteen panels. It plays once, by itself, when level 130 (De grachten)
+is delivered for the first time, before the end card; the map then has a link to watch it again. Escape skips it, as in
+the intro. Built in `src/ending.js` and `ending3d/ending.js`; every panel is a 3D shot at dawn. Nobody learns the cause.
+He opens the grammar book and gets to page two.
+
+Bubbles carry only what is said in the scene. The English bubble on the bridge is the only one in the ending.
+
+1. The last word was de hond. It was also the first.
+   Het laatste woord was de hond. Het was ook het eerste.
+   The gracht at first light. He rides toward us with the dogs; the word comes up the street as a golden glyph and the
+   lamp beside him catches.
+2. By sunrise everyone was a person again. With the tourists you could not tell the difference.
+   Bij zonsopgang was iedereen weer mens. Bij de toeristen zag je het verschil niet.
+   The bridge of intro shot 5 without the banner or the confetti. The people stand straight and look at the water; the
+   tourists on the crown are still bent over their lit phones.
+3. A tourist asked him if he spoke English. He said: a little.
+   Een toerist vroeg of hij Engels sprak. Hij zei: een beetje.
+   On the crown of the bridge. Bubbles: "Sorry, do you speak English?" / "Een beetje."
+4. He stopped at a terrace and ordered a coffee. In Dutch. Everyone waited to see.
+   Hij stopte bij een terras en bestelde een koffie. In het Nederlands. Iedereen wachtte af.
+   The terrace of intro shot 8 on the Amsterdam quay. Bubble: "Een koffie, graag. En een bakje water voor de honden."
+   The window turns to him; nobody beams.
+5. The waiter answered in Dutch. Nobody switched. Nobody was nice about it. He did not know what to do with his face.
+   De ober antwoordde in het Nederlands. Niemand schakelde over. Niemand deed er aardig over. Hij wist niet wat hij met
+   zijn gezicht moest doen.
+   Bubble: "Komt eraan. Melk erbij?" A flicker of smug, a look at us, deadpan again.
+6. The woman at the next table was still taller than him. No language fixes that.
+   De vrouw aan het tafeltje naast hem was nog steeds langer dan hij. Dat lost geen taal op.
+   She has just stood up from the near table. He looks up at her, at us, at her again.
+7. Nobody ever found out what caused it. The mills turned the right way again, and nobody knew why that was either.
+   Niemand is er ooit achter gekomen wat de oorzaak was. De molens draaiden weer de goede kant op, en waarom dat was,
+   wist ook niemand.
+   The dyke at Kinderdijk at dawn, the mill field beside it, him riding home with the dogs.
+8. At home his phone lit up. The one-cent Tikkie was still open. He paid it. Nothing happened.
+   Thuis lichtte zijn telefoon op. Het Tikkie van één cent stond nog open. Hij betaalde. Er gebeurde niets.
+   If the Tikkie was already paid off in the map shop (save flag `tikkie`), instead:
+   At home his phone lay on the nightstand. The one-cent Tikkie was already paid. Nothing had happened.
+   Thuis lag zijn telefoon op het nachtkastje. Het Tikkie van één cent was al betaald. Er was niets gebeurd.
+   The bedroom of intro shot 6 the morning after, 08:15. His hand comes out from under the duvet and pays; the screen
+   says betaald. The cheese, the poll and the stein are still there. Nothing else moves.
+9. The dogs had understood him all along. Now he could say it in Dutch. For them it made no difference.
+   De honden hadden hem altijd al begrepen. Nu kon hij het in het Nederlands zeggen. Voor hen maakte het geen verschil.
+   The front room of intro shot 9, first light outside. Bubble: "Braaf." The dogs tilt their heads in turn.
+10. He took the grammar book off the shelf. The plastic came off. The price sticker did not.
+    Hij pakte het grammaticaboek van de plank. Het plastic ging eraf. De prijssticker niet.
+    The coffee table of intro shot 10: the book shut, the sticker on, the plastic beside it.
+11. Page two: the plural. There is a rule. There are eleven exceptions.
+    Pagina twee: het meervoud. Er is een regel. Er zijn elf uitzonderingen.
+    The cover opens, page one turns over, page two: HOOFDSTUK 2, MEERVOUD, the rule (-en: de fiets, de fietsen) and eleven
+    exceptions (kind, ei, lam, blad, stad, schip, lid, dag, weg, koe, museum), with "elf?" in red pencil in the margin.
+12. The dogs had to go out. That is also a sentence. It was the first one he learned.
+    De honden moesten uit. Dat is ook een zin. Het was de eerste die hij leerde.
+    His front door on the dike street of Alblasserdam (intro shots 6 and 12), him on the step with the dogs, the
+    omafiets against the house.
+13. One man, one omafiets, three hundred and sixty words. Page two. Nachtrit.
+    Eén man, één omafiets, driehonderdzestig woorden. Pagina twee. Nachtrit.
+    The bike against the house, the dogs on the step; the camera cranes up and NACHTRIT comes up in the pale sky.

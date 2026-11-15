@@ -448,7 +448,7 @@ Work proceeds on the defaults. Each is cheap to change if he says so before its 
 | Near-stop at long forks, up to 10 s without the go key | Keep, the go key is the answer | Phase 0 |
 | Up means go at a fork and jump between forks | Yes | Phase 7 |
 | Shop items and prices | The four listed in phase 5 | Phase 5 |
-| The ending: does he open the grammar book | Show him two drafts | Phase 5 |
+| The ending: does he open the grammar book | Decided 15 Nov: yes. Draft A with B3 after A2 and B10 for A11 (STORY.md, Ending) | Done |
 | Checkpoint caps the ride at two stars | Yes | Phase 5 |
 | Who does the native review | Decided 11 Nov: Claude, with sources when in doubt | Done |
 | Concept image B, lost | Ask Santi if he still has it | Any time |
