@@ -1,27 +1,27 @@
 // The cinematic intro: 3D shots staged in the game's own world. intro3d/shot-N.js registers window.NRCINE[N-1]; W is the
 // handle a shot gets (the world's builders, stage, hide, cam, say, title), also window.NRW. cineBegin, cineTick and cineEnd run a
 // shot and put everything back after it.
-import { $, BASE_SPEED, clamp, LANES3, lerp, MAX_SPEED, pick, rnd, ROAD_W, smooth, THREE } from './engine.js?v=44';
-import { NODEFX } from './render-nodes.js?v=44';
-import { camera, lampLight, render, scene } from './render.js?v=44';
-import { GlowMat, glowTex, M, Mat, TINT } from './materials.js?v=44';
-import { KERB_W, setBehind, setRoadLook } from './road.js?v=44';
-import { PG, PM } from './props.js?v=44';
-import { kadd, kb, kbuild, KG, kit, ktube, PK } from './kit.js?v=44';
-import { bikeRow, bins, crates, ducks, lamppost, moorings, setTownId, setTownStyle, townId, townStyleOf, windmill } from './furniture.js?v=44';
-import { bench, bikeProp, boat, bollard, bridge, cheeseCart, church, drawbridge, house, reeds, tulipBox } from './houses.js?v=44';
-import { backRow, canalBridge, flagNL, LANDMARK, terrace, tower, treeCard } from './backdrop.js?v=44';
-import { buildScenery, scenery, theme, THEMES } from './scenery.js?v=44';
-import { paintSky } from './sky.js?v=44';
-import { beam, bike, rider, setFace } from './rider.js?v=44';
-import { labelTexture } from './signs.js?v=44';
-import { ghostFigure } from './cast.js?v=44';
-import { fence, wisp, zombie, zombieParts } from './zombies.js?v=44';
-import { S, setL, setLaneX, setSpeeds } from './state.js?v=44';
-import { setDawn } from './dawn.js?v=44';
-import { hideCard } from './hud.js?v=44';
-import './intro.js?v=44';   // keeps the order the game's code runs in
-import { reset, update } from './main.js?v=44';   // later modules, through the hub
+import { $, BASE_SPEED, clamp, LANES3, lerp, MAX_SPEED, pick, rnd, ROAD_W, smooth, THREE } from './engine.js?v=45';
+import { NODEFX } from './render-nodes.js?v=45';
+import { camera, lampLight, render, scene } from './render.js?v=45';
+import { GlowMat, glowTex, M, Mat, TINT } from './materials.js?v=45';
+import { KERB_W, setBehind, setRoadLook } from './road.js?v=45';
+import { PG, PM } from './props.js?v=45';
+import { kadd, kb, kbuild, KG, kit, ktube, PK } from './kit.js?v=45';
+import { bikeRow, bins, crates, ducks, lamppost, moorings, setTownId, setTownStyle, townId, townStyleOf, windmill } from './furniture.js?v=45';
+import { bench, bikeProp, boat, bollard, bridge, cheeseCart, church, drawbridge, house, reeds, tulipBox } from './houses.js?v=45';
+import { backRow, canalBridge, flagNL, LANDMARK, terrace, tower, treeCard } from './backdrop.js?v=45';
+import { buildScenery, scenery, theme, THEMES } from './scenery.js?v=45';
+import { paintSky } from './sky.js?v=45';
+import { beam, bike, rider, setFace } from './rider.js?v=45';
+import { labelTexture } from './signs.js?v=45';
+import { ghostFigure } from './cast.js?v=45';
+import { fence, wisp, zombie, zombieParts } from './zombies.js?v=45';
+import { S, setL, setLaneX, setSpeeds } from './state.js?v=45';
+import { setDawn } from './dawn.js?v=45';
+import { hideCard } from './hud.js?v=45';
+import './intro.js?v=45';   // keeps the order the game's code runs in
+import { reset, update } from './main.js?v=45';   // later modules, through the hub
 
 // ---------- the cinematic intro: 3D shots in the game's own world ----------
 // intro3d/shot-N.js registers window.NRCINE[N-1] = { build(W), update(W, t, dt), dispose(W) }: a few seconds staged from the

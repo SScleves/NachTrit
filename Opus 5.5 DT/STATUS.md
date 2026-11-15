@@ -41,6 +41,15 @@ The combined branch `dt/all` is merged into `main` and live.
   the rider's head, ground mist costs 17 fewer draw calls. GPU run of 1, 12, 58, 75, 123 with 0 errors at
   59-60 fps; all 14 intro shots checked.
 
+## On branch `dt/ending-build`, waiting for the GPU check and merge (NR_VERSION 45)
+
+Phase 5 item 3, the Amsterdam ending as Santi decided it on 15 Nov (`reports/dt-ending-build.md`, text in `STORY.md`).
+- Thirteen 3D panels at dawn (draft A, the tourist's "Een beetje." after the bridge, the dogs having to go out before the
+  title). He opens the grammar book and gets to page two: the plural, one rule, eleven exceptions.
+- Plays once, before the end card, the first time level 130 is delivered; Escape skips it; the map then has "Watch the
+  ending". The panel with the Tikkie reads the shop's `tikkie` flag when the shop lands. `?ending=N` plays it from panel N.
+- Seeded rides of levels 1 and 75 unchanged; the intro sheet passes; draw calls under 300.
+
 ## On branch `dt/payoff`, waiting for the GPU check and merge (NR_VERSION 44)
 
 Phase 5 items 1, 2 and 5 (`reports/dt-payoff.md`). Items 3 (Amsterdam ending) and 4 (shop) wait for Santi.
