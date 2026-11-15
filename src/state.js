@@ -2,14 +2,14 @@
 // its lanes and speeds, and what is saved: the one save (src/save.js, under nachtrit.save: stars, best scores, the flags, the
 // settings, the ride counter and the learner model), read here once, written by persist(). The first dressing of the world,
 // the polder, happens here as it always did.
-import { nightAt } from './lamp.js?v=45';
-import { loadSave, writeSave } from './save.js?v=45';
-import { buildIndex, itemKey } from './learn.js?v=45';
-import { entryText } from './forks.js?v=45';
-import { BASE_SPEED, clamp, LANES3, MAX_SPEED } from './engine.js?v=45';
-import { buildScenery, THEMES } from './scenery.js?v=45';
-import './zombies.js?v=45';   // keeps the order the game's code runs in
-import { TOWN_OF, townOpen, towns } from './main.js?v=45';   // later modules, through the hub
+import { nightAt } from './lamp.js?v=47';
+import { loadSave, writeSave } from './save.js?v=47';
+import { buildIndex, itemKey } from './learn.js?v=47';
+import { entryText } from './forks.js?v=47';
+import { BASE_SPEED, clamp, LANES3, MAX_SPEED } from './engine.js?v=47';
+import { buildScenery, THEMES } from './scenery.js?v=47';
+import './zombies.js?v=47';   // keeps the order the game's code runs in
+import { TOWN_OF, townOpen, towns } from './main.js?v=47';   // later modules, through the hub
 
 // ---------- state ----------
 const S = {
