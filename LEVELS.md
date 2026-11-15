@@ -1,4 +1,102 @@
-# Nachtrit: 25 levels
+# Nachtrit: the levels and how a ride plays
+
+This file has two parts. The first says how the game plays now (November 2026, NR_VERSION 49): the towns, the levels, what a
+fork asks, the lamp, the moves, the shop, the word book and writing mode. The in-game "How to play" screen on the map says the
+same in short (`src/help.js`). The second part is the original design of October 2026 (25 levels in five acts), kept as the
+history of the curve; where it differs from the first part, the first part is right.
+
+## The game now
+
+**Thirteen towns, 105 places to ride** (130 slots on the map; 25 are marked as coming later). A town opens when the one before it
+has five stars. Tier 1 is A1, tier 13 is B1-B2.
+
+| Tier | Town | CEFR | Places (level ids) |
+|---|---|---|---|
+| 1 | Alblasserdam | A1 | 1-5, 41-45 |
+| 2 | Kinderdijk en Dordrecht | A1 | 6-10, 46-48 |
+| 3 | Gouda | A1-A2 | 11-15, 49-50 |
+| 4 | Zeeland: de Deltawerken | A2 | 51-58 |
+| 5 | Utrecht | A2 | 59-66 |
+| 6 | Den Haag | A2 | 67-74 |
+| 7 | Rotterdam | A2-B1 | 75-82 |
+| 8 | Urk | B1 | 83-90 |
+| 9 | Texel | B1 | 91-98 |
+| 10 | Groningen | B1 | 99-106 |
+| 11 | Maastricht | B1-B2 | 107-114 |
+| 12 | Nijmegen | B1-B2 | 115-122 |
+| 13 | Amsterdam | B1-B2 | 123-130 (130 ends in the Amsterdam ending) |
+
+Each town also has a de/het bonus ride and, once it has five stars, a trophy ride (30 deliveries from all its items, no hints,
+double fares). When every place in a town has three stars, its rides play at dawn.
+
+**A ride.** About 20 deliveries (24 in some places). A passenger's card shows what he wants to say in English and the Dutch frame
+with a gap; the signs over the road carry the options. Ride through the right one. Some items have two or three gaps in a row.
+Reading items put the Dutch on the card and the meanings on the signs; listen items play the Dutch and show nothing.
+
+**What a fork asks: the task label.** Every card carries a label in a fixed colour (`src/tasks.js`). The first fork of a type in
+a level shows it larger and gets more reading time.
+
+| Label | Colour | Asks |
+|---|---|---|
+| Which word | green `#9fe0a0` | which word fits the sentence |
+| de or het | gold `#ffd27a` | the article |
+| Meaning | white `#e8e4d8` | what the Dutch on the card means |
+| Word order | blue `#7fc8ff` | the same words, in the right order |
+| Verb form | violet `#c9a2ff` | the form of the verb that fits |
+| Past tense | orange `#ffb86b` | the past form |
+| Comparison | pink `#ff9fbf` | groter, grootst, even groot als |
+| Listen | teal `#7fe0d8` | what the passenger said |
+| Spelling | red `#ff8a7a` | the one way it is written (the only forks whose wrong options may be non-words) |
+
+**Reading time is a rule.** At every tier the bike slows at a fork so the signs stay readable for the fork's reading budget.
+Only speed between forks, obstacles and wisps scale with the tier. The go key ends the wait once you have chosen.
+
+**Keys and swipes.**
+
+| | Keyboard | Phone |
+|---|---|---|
+| Change lane | ← → or A D | swipe left or right, or tap a side |
+| Go (at a fork, once chosen) and ride on after a wrong answer | ↑ or W | swipe up |
+| Jump a low barrier (between forks) | ↑ or W | swipe up |
+| Duck under a bar | ↓ or S | swipe down |
+| Crib note at a fork | H | tap the bag |
+| Writing mode: send, give up | Enter, Esc | tap the gap, the keyboard's Go; swipe up |
+| Close a sheet, skip the intro | Esc | ✕ |
+
+Up has two meanings: go while a fork is waiting for you (and under the why card), a jump everywhere else.
+
+**A wrong answer** keeps the card up as a why card: what you rode struck out, the right form in its sentence, one line on the rule.
+The item comes back three to five forks later with the AGAIN tag, at half fare, on a quiet stretch where the lamp holds. From the
+third ride on, up to a quarter of a level's forks are items due from earlier levels (spaced review, the learner model in the save).
+
+**The lamp.** It burns down as the night deepens. A right answer gives a little back (more on a streak, a little more after go); a
+wrong one costs 14; three wrong in a row put it out. Wisps on the road refill it. A barrier or bar you hit costs 6, a car 10. Half
+way through a ride there is a bus stop: a dead lamp after it starts you there again once, with half a lamp, for two stars at most.
+
+**Stars.** One star for two thirds right, two for five sixths, three for (nearly) every one with the lamp never below 40; the end
+card says what was missing.
+
+**Moves** (from tier 1, more with each tier): low barriers to jump, bars to duck under (from tier 2), cars in a lane (from tier 5),
+and four power-ups on the road: a tulip (slow motion between forks, 6 s), clogs (the next hit is free), a cup of coffee (wisps in
+every lane come to you, 8 s), a flag (double fares, 20 s). Nothing is ever placed inside a reading window.
+
+**Money, the shop and the bag.** Every fare goes into the purse. The night shop on the map sells a stroopwafel, a louder bell, dog
+treats, a crib note and the one-cent Tikkie, at prices that follow the furthest town reached. One of each owned item rides along
+and is used only when needed; the bag pill in the HUD shows them.
+
+**The word book** (map): every word met with article, meaning, town, strength (five dots) and, after writing mode, how often it was
+written right. Rules tab: the weakest rules. Practice ride: the weakest twenty. Save tab: a file or a paste code.
+
+**Writing mode** (the mission card's "Signs or writing"): the gap on the card becomes a text field for Spelling forms, then also
+de/het and known words, then every one-word gap. Case, spacing, final punctuation and the kind of apostrophe do not count; a
+missing accent or y for ij is a typo that still counts.
+
+**Sound.** The Dutch lines are pre-rendered voices (the speaker button in the HUD turns them off). The night sounds (wind, water,
+a church bell per town, the bike's freewheel) are synthesised and drop under every Dutch line; "How to play" turns them off.
+
+---
+
+# The original design (October 2026): 25 levels in five acts
 
 The story, the difficulty curve and the content of every level. Content comes from the vault
 at https://github.com/SScleves/dutch-lessons (`_site/words`, `_site/situations/*`,
