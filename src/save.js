@@ -2,7 +2,8 @@
 // The one save (PLAN.md phase 4 point 1): everything the game keeps about a player, in one versioned object under
 // nachtrit.save. Stars and best scores (until NR_VERSION 42 in nachtrit.progress and nachtrit.scores), the one-time flags
 // (intro seen, first ride taught, go key known, lamp hint, unlock, lost pictures), the settings, the ride counter, the
-// learner model (one short array per item, src/learn.js) and the rule tallies.
+// learner model (one short array per item, src/learn.js) and the rule tallies. Writing mode (PLAN.md phase 6) keeps its
+// progress here too: the stars of rides written (wstars) and, per item, the times written right (a fifth number).
 // Pure: no window, no localStorage of its own. The game passes window.localStorage in (src/state.js); the unit tests pass a
 // Map. The old keys are read on every load and merged in (the higher number wins), and written next to the save, so a
 // player who goes back to an older page keeps his stars. Drop that mirror one version after this one (BACKLOG A4).
@@ -18,13 +19,15 @@ export const FLAGS = ['intro', 'taught', 'go', 'lamphint', 'unlock', 'lost'];
 
 /**
  * @typedef {{ v: number, ride: number, stars: Object<string, number>, scores: Object<string, number>, flags: Object<string, number>,
- *   settings: Object<string, number>, items: Object<string, number[]>, rules: Object<string, number[]> }} Save
- *   items: key (src/learn.js itemKey) -> [box 1..5, seen, right on the first try, last ride]; rules: rule id -> [seen, right]
+ *   settings: Object<string, number>, items: Object<string, number[]>, rules: Object<string, number[]>, wstars: Object<string, number> }} Save
+ *   items: key (src/learn.js itemKey) -> [box 1..5, seen, right on the first try, last ride, written right (optional)];
+ *   rules: rule id -> [seen, right]; settings.write: the writing ladder's step (src/write.js), 0 or absent = steer;
+ *   wstars: level id -> best stars of a ride in writing mode (a ride written also counts in stars, so it opens the map)
  * @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem(k: string): void }} Store
  */
 
 /** @returns {Save} */
-export const emptySave = () => ({ v: SAVE_VERSION, ride: 0, stars: {}, scores: {}, flags: {}, settings: {}, items: {}, rules: {} });
+export const emptySave = () => ({ v: SAVE_VERSION, ride: 0, stars: {}, scores: {}, flags: {}, settings: {}, items: {}, rules: {}, wstars: {} });
 
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const nonNeg = x => typeof x === 'number' && Number.isFinite(x) && x >= 0;
@@ -48,11 +51,13 @@ export function normalize(raw) {
   s.scores = numMap(s.scores);
   s.flags = numMap(s.flags, count);
   s.settings = numMap(s.settings);
+  s.wstars = numMap(s.wstars, x => count(x) && x <= 3);
   /** @type {Object<string, number[]>} */ const items = {};
   if (isObj(raw && raw.items)) for (const k of Object.keys(raw.items)) {
     const r = raw.items[k];
     if (!KEY_RE.test(k) || !Array.isArray(r) || r.length < 4 || !r.slice(0, 4).every(count)) continue;
     items[k] = [Math.min(5, Math.max(1, r[0])), r[1], Math.min(r[1], r[2]), r[3]];
+    if (count(r[4]) && r[4] > 0) items[k].push(Math.min(r[2], r[4]));   // written right: never more than right
   }
   s.items = items;
   /** @type {Object<string, number[]>} */ const rules = {};
@@ -191,7 +196,10 @@ export async function encodeCode(s, contentKeys) {
   const cols = inside.map(i => s.items[contentKeys[i]]);
   for (const r of cols) o.b.push(r[0]);
   for (let f = 1; f < 4; f++) for (const r of cols) o.num(r[f]);
-  o.uv(orphans.length); for (const k of orphans) { o.str(k); for (const x of s.items[k]) o.num(x); }
+  o.uv(orphans.length); for (const k of orphans) { o.str(k); for (let f = 0; f < 4; f++) o.num(s.items[k][f]); }
+  // writing mode (phase 6), after everything an older page reads, so its codes and these stay readable both ways: the stars
+  // of written rides, then per item (content items in bitmap order, then the orphans) the times written right
+  o.map(s.wstars || {}); for (const r of cols) o.num(r[4] || 0); for (const k of orphans) o.num(s.items[k][4] || 0);
   const body = Uint8Array.from(o.b), sum = fnv(body), all = new Uint8Array(body.length + 4);
   all.set(body); new DataView(all.buffer).setUint32(body.length, sum);
   if (typeof globalThis.CompressionStream === 'function') return 'NR1z.' + b64u(await pipe(all, 'deflate'));
@@ -218,7 +226,12 @@ export async function decodeCode(code, contentKeys) {
     const cols = inside.map(() => [r.byte(), 0, 0, 0]);
     for (let f = 1; f < 4; f++) for (const row of cols) row[f] = r.num();
     inside.forEach((i, j) => { s.items[contentKeys[i]] = cols[j]; });
-    for (let k = 0, o = r.uv(); k < o; k++) { const key = r.str(); s.items[key] = [r.num(), r.num(), r.num(), r.num()]; }
+    const orphans = []; for (let k = 0, o = r.uv(); k < o; k++) { const key = r.str(); s.items[key] = [r.num(), r.num(), r.num(), r.num()]; orphans.push(key); }
+    if (r.i < r.b.length) {   // the writing section (a code from before phase 6 ends here)
+      s.wstars = r.map();
+      const put = (/** @type {number[]} */ row) => { const w = r.num(); if (w > 0) row.push(w); };
+      for (const row of cols) put(row); for (const k of orphans) put(s.items[k]);
+    }
   } catch (e) {
     if (e instanceof Error && e.message === 'content') throw new Error('This code comes from another version of the game. Reload the game on both devices and make a new code, or move the progress with a file.');
     throw new Error('This code is incomplete or damaged. Copy all of it and try again.');

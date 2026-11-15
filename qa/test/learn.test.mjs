@@ -43,6 +43,14 @@ test('entryText is the nl the game rides (itemToEntry), for every kind', () => {
   }
 });
 
+test('noteItem in writing mode: a written right answer moves two boxes and counts as written; wrong is box 1 as ever', () => {
+  const items = {};
+  assert.deepEqual(noteItem(items, 'w', true, 1, 2, true), [3, 1, 1, 1, 1]);
+  assert.deepEqual(noteItem(items, 'w', true, 2, 2, true), [5, 2, 2, 2, 2]);
+  assert.deepEqual(noteItem(items, 'w', true, 3, 2, true), [5, 3, 3, 3, 3], 'box 5 is the top');
+  assert.deepEqual(noteItem(items, 'w', false, 4, 2, true), [1, 4, 3, 4, 3]);
+  assert.deepEqual(noteItem(items, 't', true, 4, 1, false), [2, 1, 1, 4], 'a typo or a steered answer: one box, no fifth number');
+});
 test('noteItem: right on the first try moves up a box (to 5 at most), wrong goes to box 1; seen, right, last ride', () => {
   const items = {};
   assert.deepEqual(noteItem(items, 'a', true, 1), [2, 1, 1, 1], 'a new item starts in box 1 and moves up');
