@@ -379,3 +379,31 @@ Report: `reports/dt-typing.md`. The player types the gap instead of riding throu
 - **Checks.** `node qa/ride.mjs 75 --write 3 --typist mix` rides with a typist through the field (right, wrong, typo, slow);
   `node qa/dt/reading-time.mjs <base> 75 --gpu --write 3` shows the bike waiting a written fork's whole budget;
   `flock /tmp/nachtrit-browser.lock node qa/dt/write-shots.mjs` saves the frames on the GPU at laptop, phone and phone-with-keyboard.
+
+## 15. Moves and hazards (phase 7, branch `dt/moves`, 15 Nov 2026)
+
+Report: `reports/dt-moves.md`. Rules to keep when you touch it:
+- **Pure rules** in `src/moves.js` (`// @ts-check`, tested in `qa/test/moves.test.mjs`): the jump and the duck (`JUMP`, `DUCK`,
+  `jumpY`, `duckK`), what clears what (`crossing`, `clearWindow`), `upMeaning`, the rates by tier (`rates`, `pickStretch`), the
+  stretch layout (`stretchOf`, `stretchPieces`, `CAR`), the generator (`rng`, `rideSeed`) and the window rule (`guardOf`,
+  `windowOf`, `clearOf`). The pieces are in `src/hazards.js`, built in `ownDraws`, shared materials and geometries in `PG`.
+- **One up, two meanings** (`src/input.js` `upKey`): go while a gate is armed and unanswered or the why card is up, a jump
+  otherwise. Down ducks. The writing field keeps every key; a swipe does not jump or duck while the field has focus.
+- **Stretches** (`src/plan.js` `planStretch`, `keepClear`): at the start of a filler, from `S.moveRand`, never on review road,
+  the first ride's teaching forks or tier 1's first 220 m. Nothing of a stretch may touch a window (gate arm point less one
+  second of road, 30 m before a written fork, to the fork); `keepClear` takes off what does once the next gates stand. A
+  stretch never takes a Math.random draw. `?moves=0` gives main's ride number for number; `?stretches=a,b,c` forces kinds.
+- **The lamp holds on a stretch** and its metres do not bring the dawn nearer (`S.moveRoad`, `S.moveM`, `S.onMove`). Letting it
+  drain there taxed L75 into a death; keep it held unless the lamp is retuned.
+- **The rider moves only through `rider.move(y, duck)`** (`src/rider.js`): y lifts the bike (and the dogs a little less), duck
+  turns his upper body and head about the hip. `restore()` puts him back. After any change, run `qa/intro-sheet.mjs`.
+- **Power-ups are `ITEMS` with `road: true`**, never sold (`SHOP_ITEMS`). The clogs are kept (`KEPT`, `save.inv`) and used by
+  `useClogs` on a hit; the tulip, coffee and flag work at once for their seconds (`S.carryT`, `powersTick`); the pill shows the
+  seconds. The flag doubles a fare through `fareNow` (`src/wallet.js`), so the passenger names what he hands over.
+- **Checks.** `node qa/ride.mjs <levels>` prints a moves line per level (each kind met and how it went) and four zeros that
+  fail the ride otherwise: pieces in a window, moves ahead inside an armed window, presses where up meant go, keys leaked from
+  the writing field (with `--write`), plus typing frames with a move before the fork. `--no-moves` rides into everything,
+  `--moves-off` lays no stretches. The bots press through the game's keys with `NRmoveBot(every)` (`src/debug.js`).
+  `flock /tmp/nachtrit-browser.lock node qa/dt/moves-shots.mjs` frames every piece, the jump, the duck, the bag and the phone's
+  swipes on the GPU.
+

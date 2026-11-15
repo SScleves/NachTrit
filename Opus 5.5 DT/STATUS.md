@@ -41,6 +41,16 @@ The combined branch `dt/all` is merged into `main` and live.
   the rider's head, ground mist costs 17 fewer draw calls. GPU run of 1, 12, 58, 75, 123 with 0 errors at
   59-60 fps; all 14 intro shots checked.
 
+## On branch `dt/moves`, waiting for the GPU check and merge (NR_VERSION 48)
+
+Phase 7, moves and hazards (`reports/dt-moves.md`). Up is go inside a fork's reading window and under the why card, a jump
+everywhere else; down, S or swipe down ducks. Low barriers to jump and bars to duck under from tier 1 (bars from tier 2),
+cars in a lane from tier 5, four power-ups found on the road (tulip, clogs, coffee, flag) in the shop's one bag pill. Each
+sits in a short stretch of its own after a delivery's forks; nothing new may touch a reading window (unit tested, checked
+in `qa/ride.mjs`). The lamp holds on those stretches. Levels 1 and 75 deliver 20/20 with the same right answers as main,
+L1's lamp to the decimal; rides are 12 to 30 s longer. Reading time unchanged on 1, 75, 99, 123. Not built: the
+word-learned card, canal edges, trams.
+
 ## On branch `dt/shop`, waiting for the GPU check and merge (NR_VERSION 45)
 
 Phase 5 item 4, the shop (`reports/dt-shop.md`), the five items Santi approved on 15 November.
