@@ -17,7 +17,7 @@ let hints = 0, hintRide = null;
 // the card of a written fork is up: wire its field. Called by forkCard and the look card (src/hud.js, src/loop.js)
 function writeCard(f) {
   const el = card.querySelector('input.wgap'); if (!el) return;
-  el.value = f.typed || ''; fitWidth(el);
+  el.value = f.typed || ''; fitWidth(el); el.__fork = f;   // __fork: the qa typist (qa/ride.mjs --write) finds the fork from the field
   if (f.sent) { el.disabled = true; return; }
   el.oninput = () => { f.typed = el.value; fitWidth(el); };
   el.onkeydown = e => {

@@ -16,7 +16,7 @@
   };
   const words = o => o.reduce((n, t) => n + String(t).trim().split(/\s+/).length, 0);
   const ownBudget = f => { const e = f.entry || {}; if (e.dehet || e.word) return 3; let b = Math.min(7, Math.max(3, 0.35 * words(f.o) + 1.2)); if (f.read || e.listen) b *= 1.5; return b; };
-  const kindOf = f => f.read ? 'read' : f.entry.listen ? 'listen' : f.entry.dehet ? 'dehet' : f.entry.look ? 'look' : f.entry.word ? 'word' : 'build';
+  const kindOf = f => f.write ? 'written ' + kindOf0(f) : kindOf0(f), kindOf0 = f => f.read ? 'read' : f.entry.listen ? 'listen' : f.entry.dehet ? 'dehet' : f.entry.look ? 'look' : f.entry.word ? 'word' : 'build';
   const rows = window.__readRows = [], seen = new Map();
   let lastG = null;
   function sample() {

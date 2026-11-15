@@ -25,6 +25,15 @@
 //               who rides them in a row. Without it every level is a first-time player's ride (a fresh profile)
 //   --miss-only ids   apply --miss only on these levels (comma list), ride the others right
 //   --die-after-stop  put the lamp out 40 m after the bus stop at halfway (PLAN.md phase 5 item 5), to ride the restart on any level
+//   --write N   writing mode (PLAN.md phase 6) at step N of the ladder (src/write.js: 1 Spelling, 2 and de/het and known words,
+//               3 and every one-word gap). A typist answers each written gap through its text field: it waits --think s once the
+//               field is up, types at --cps letters a second (an input event a letter), and presses Enter. What it types:
+//   --typist right|wrong|typo|slow|mix   right: the right form; wrong: another option of the fork (a real form, wrong here);
+//               typo: the right form without its accents or tremas, or y for ij (right when it has none); slow: the right form at
+//               a third of --cps after twice --think; mix: right, right, typo, wrong, slow in turn. Default right.
+//   --think S, --cps N   default 1.5 s and 3 letters a second (a learner on a laptop keyboard)
+// With --write, each level also prints the written gaps: how many, the verdicts, how many the typist sent before the gate (the
+// rest the gate judged as typed so far), and the least time left between Enter and the end of the fork's budget.
 // Every level also prints the bus stop (the delivery it stands after, passed, a restart from it and the stars it allowed) and the
 // words that came back (phase 5 item 1: lamps lit, shop signs given their word back).
 // With --keep, each ride also prints the save's numbers (PLAN.md phase 4): the ride counter, items in the learner model, the
@@ -47,11 +56,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const argv = process.argv.slice(2), flag = k => argv.includes('--' + k);
 const val = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d; };
-const VALUED = ['base', 'seed', 'miss', 'chunk', 'w', 'h', 'out', 'json', 'miss-only'];
+const VALUED = ['base', 'seed', 'miss', 'chunk', 'w', 'h', 'out', 'json', 'miss-only', 'write', 'typist', 'think', 'cps'];
 const pos = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && VALUED.includes(argv[i - 1].replace(/^--/, ''))));
 const levels = (pos[0] || '1').split(',').map(s => s.trim()).filter(Boolean).map(s => /^\d+$/.test(s) ? +s : s);   // ids, or practice and trophy-<town> (with --keep)
 const opt = {
   base: val('base', ''), gpu: flag('gpu'), draw: flag('draw'), shots: flag('shots'), seed: val('seed', '1'), collect: !flag('ignore'), dieAfterStop: flag('die-after-stop'), miss: +val('miss', 0) || 0, teach: flag('teach'), keep: flag('keep'), missOnly: String(val('miss-only', '')).split(',').map(s => +s.trim()).filter(Boolean),
+  write: Math.max(0, Math.min(3, +val('write', 0) || 0)), typist: val('typist', 'right'), think: +val('think', 1.5), cps: +val('cps', 3),
   chunk: Math.max(12, Math.round((+val('chunk', 300) || 300) / 12) * 12), w: +val('w', 1280), h: +val('h', 800),
   out: val('out', path.join(ROOT, 'qa', 'out', 'ride', new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19))), json: val('json', ''),
 };
@@ -102,7 +112,7 @@ function pageInit({ seed, teach }) {
 }
 
 // ---- the ride, in the page (after qa/lampbot.js has defined __bot)
-function rideSetup({ collect, miss, draw, shots, dieAfterStop }) {
+function rideSetup({ collect, miss, draw, shots, dieAfterStop, write, typist, think, cps }) {
   const R = window.__ride = { frame: 0, forks: 0, missed: 0, ended: false, idx: new WeakMap(), draw,
     shots: shots ? ['why', 'again'] : [], pause: '', lamp: NR.lamp, rev: false, why: false, lostRev: 0, lostWhy: 0, whySec: 0, revFrames: 0,
     gate: null, gateAfterWhy: false, reads: [], dueTags: new Map() };
@@ -111,15 +121,37 @@ function rideSetup({ collect, miss, draw, shots, dieAfterStop }) {
   window.__nl = NR.objs.some(o => o.lane === 2) ? 3 : 2;   // as lamp-balance.mjs: two-lane levels have no lane 2
   R.steer = () => {
     if (NR.mode !== 'ride') return;
-    __bot(collect);
     const g = NR.activeFork;
-    if (g && miss) {
+    if (g && g.write && !g.fork.sent) return;   // the typist has the field: no key steers until Enter
+    __bot(collect, !!(g && g.write));
+    if (g && miss && !g.write) {
       if (!R.idx.has(g)) { R.idx.set(g, R.forks++); if (R.idx.get(g) % miss === miss - 1) R.missed++; }
       if (R.idx.get(g) % miss === miss - 1) { const p = g.posts.find(q => q.oi !== g.fork.a); if (p) NR.lane = p.lane; }
     }
   };
+  // the typist (--write): one plan per written fork, from the frame its field first shows; letters go in by input events and
+  // Enter by a keydown on the field, as a player's would
+  R.typed = new Map(); R.wlog = []; R.wn = 0; R.hits = {};
+  const strip = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+  R.typist = () => {
+    const el = document.querySelector('#card input.wgap'); if (!el || el.disabled || !el.__fork) return;
+    const f = el.__fork; let t = R.typed.get(f);
+    if (!t) {
+      const kind = typist === 'mix' ? ['right', 'right', 'typo', 'wrong', 'slow'][R.wn % 5] : typist; R.wn++;
+      const right = f.o[f.a], other = f.o.find((x, i) => i !== f.a);
+      const text = kind === 'wrong' ? (other || right + 'e') : kind === 'typo' ? (strip(right) !== right ? strip(right) : right.includes('ij') ? right.replace('ij', 'y') : right) : right;
+      t = { kind, text, at: R.frame, think: kind === 'slow' ? think * 2 : think, cps: kind === 'slow' ? cps / 3 : cps, n: -1, sentAt: -1, f };
+      R.typed.set(f, t); R.wlog.push(t);
+    }
+    const s = (R.frame - t.at) / 60 - t.think; if (s < 0) return;
+    const n = Math.min(t.text.length, Math.floor(s * t.cps));
+    if (n !== t.n) { t.n = n; el.value = t.text.slice(0, n); el.dispatchEvent(new Event('input')); }
+    if (n === t.text.length) { t.sentAt = R.frame; el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
+  };
   R.each = () => {
     R.frame++; __vt.tick(1 / 60);
+    if (write) R.typist();
+    for (const o of NR.objs) if (o.hit && !o.__n && o.type) { o.__n = 1; R.hits[o.type] = (R.hits[o.type] || 0) + 1; }   // what the bike met: wisps, obstacles, puddles
     // the learning core: lamp lost on a frame that began and ended on review road, or began under the why card
     const d = NR.lamp - R.lamp, rev = !!NR.onReview, why = NR.whyT > 0;
     if (d < 0 && rev && R.rev) R.lostRev -= d;
@@ -128,7 +160,8 @@ function rideSetup({ collect, miss, draw, shots, dieAfterStop }) {
     R.lamp = NR.lamp; R.rev = rev; R.why = why;
     // reading time per fork: the legible seconds it had against its budget, and whether a why card came just before it
     const g0 = NR.activeFork;
-    if (R.gate && R.gate !== g0 && R.gate.resolved) { R.reads.push({ legT: R.gate.legT, budget: R.gate.budget, go: !!R.gate.go, afterWhy: R.gateAfterWhy }); R.gate = null; }
+    if (R.gate && R.gate !== g0 && R.gate.resolved) { R.reads.push({ legT: R.gate.legT, budget: R.gate.budget, go: !!R.gate.go, afterWhy: R.gateAfterWhy, write: !!R.gate.write }); R.gate = null; }
+    if (g0 && g0.write && !g0.__armF) g0.__armF = R.frame;   // the frame a written gate armed: its budget runs from here
     if (g0 && g0 !== R.gate) { R.gate = g0; R.gateAfterWhy = R.whyEnded; }
     if (g0 && g0.fork.entry.due && g0.armed && !R.dueTags.has(g0.fork.entry.nl)) R.dueTags.set(g0.fork.entry.nl, document.querySelector('#card .again').textContent);   // the tag on a review fork's card
     if (why) R.whyEnded = true; else if (g0) R.whyEnded = false;
@@ -173,6 +206,11 @@ function rideResult() {
     words: (() => { const w = NR.wordsBack || [], i = window.NRwords ? NRwords() : {}; return { right: w.length, lit: w.filter(x => x && x.relight && x.lamp).length, signs: w.filter(x => x && x.relight && !x.lamp).length,
       flared: w.filter(x => x && !x.relight).length, none: w.filter(x => !x).length, lamps: i.lamps, lampsLit: i.lampsLit, shopSigns: i.signs, shopSignsLit: i.signsLit }; })(),
     checkpoint: NR.cp ? { at: Math.round(NR.cp.d), afterDelivery: NR.cp.at, passed: NR.cp.passed, deliveredAtStop: NR.cp.deliveredAt, restarted: NR.cp.used, diedAt: Math.round(NR.cp.restartAt) } : null,
+    write: (() => { const L = R.wlog || []; return { forks: L.length, right: L.filter(t => t.f.wv && t.f.wv.verdict === 'right').length, typo: L.filter(t => t.f.wv && t.f.wv.verdict === 'typo').length,
+      wrong: L.filter(t => t.f.wv && !t.f.wv.ok).length, sent: L.filter(t => t.sentAt >= 0).length, late: L.filter(t => t.sentAt < 0).length,
+      kinds: L.reduce((o, t) => (o[t.kind] = (o[t.kind] || 0) + 1, o), {}),
+      log: L.map(t => ({ kind: t.kind, typed: t.text, right: t.f.o[t.f.a], verdict: t.f.wv ? t.f.wv.verdict : 'not judged', sent: t.sentAt >= 0, secs: t.sentAt >= 0 ? Math.round((t.sentAt - t.at) / 6) / 10 : null, budget: t.f.budget ? Math.round(t.f.budget * 10) / 10 : null })) }; })(),
+    hits: R.hits,
     title: $('sumtitle').textContent, stars: $('stars').textContent, score: NR.score, cents: NR.cents, mistakes: NR.mistakes.length,
     summaryShown: $('summary').style.display === 'flex', errBox: $('err').textContent.trim(), timersLeft: __vt.pending(),
     save: { ride: NRsave().ride, items: Object.keys(NRsave().items).length, rules: Object.keys(NRsave().rules).length, stored: (localStorage.getItem('nachtrit.save') || '').length,
@@ -194,7 +232,7 @@ async function rideLevel(browser, base, id) {
   await page.route('**/favicon.ico', r => r.fulfill({ status: 204, body: '' }));
   await page.addInitScript(pageInit, { seed: String(opt.seed), teach: opt.teach });
   const wall0 = Date.now();
-  await page.goto(`${base}?unlock=1&shot=0&level=${id}&renderer=webgl${opt.gpu ? '&gpu=low' : ''}`, { waitUntil: 'load' });
+  await page.goto(`${base}?unlock=1&shot=0&level=${id}&renderer=webgl${opt.gpu ? '&gpu=low' : ''}${opt.write ? '&write=' + opt.write : ''}`, { waitUntil: 'load' });
   // booted: start() has run and the held frame is up (the ?shot path ends with it)
   // (polled from Node: the page's requestAnimationFrame and setTimeout are the harness's own, so waitForFunction cannot poll)
   for (let t = 0; ; t += 250) {
@@ -205,7 +243,7 @@ async function rideLevel(browser, base, id) {
   const r0 = await page.evaluate(() => { document.querySelectorAll('img').forEach(i => { if (i.style.zIndex === '1') i.remove(); }); return { mode: NR.mode, level: NR.deliveriesTotal }; });
   if (r0.mode !== 'intro') errors.push(`harness: level ${id} did not start (mode ${r0.mode})`);
   await page.evaluate(async () => { eval(await (await fetch('qa/lampbot.js')).text()); });
-  await page.evaluate(rideSetup, { collect: opt.collect, miss, draw: opt.draw, shots: opt.shots, dieAfterStop: opt.dieAfterStop });
+  await page.evaluate(rideSetup, { collect: opt.collect, miss, draw: opt.draw, shots: opt.shots, dieAfterStop: opt.dieAfterStop, write: opt.write, typist: opt.typist, think: opt.think, cps: opt.cps });
   let st, chunks = 0, maxMs = 0, evalMax = 0; const evalMs = [], shots = [];
   do {
     const e0 = Date.now();
@@ -257,6 +295,8 @@ try {
       if (Ln.weakest) console.log(`    ${Ln.weakest}`);
       const rd = Ln.reading; console.log(`    reading time: forks right after a why card ${rd.afterWhy.forks}, short of budget ${rd.afterWhy.short}, lowest legible/budget ${rd.afterWhy.minRatio}; other forks ${rd.others.forks}, short ${rd.others.short}, lowest ${rd.others.minRatio}`);
     }
+    if (opt.write) { const w = r.write; console.log(`    writing (step ${opt.write}, typist ${opt.typist}): ${w.forks} written gaps, right ${w.right}, typo ${w.typo}, wrong ${w.wrong}; sent before the gate ${w.sent}, judged as typed so far ${w.late}; longest from field to Enter ${Math.max(0, ...w.log.filter(x => x.sent).map(x => x.secs))} s`);
+      for (const x of w.log) console.log(`      ${x.kind.padEnd(5)} ${x.verdict.padEnd(5)} ${x.sent ? `sent after ${x.secs} s` : 'not sent'} of a ${x.budget} s budget: typed "${x.typed}" for "${x.right}"`); }
     for (const f of r.shots) console.log('    shot: ' + f);
     for (const e of r.errors.slice(0, 6)) console.log('    ' + e.slice(0, 300));
   }

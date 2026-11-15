@@ -3,8 +3,8 @@
 // then:  __sim('name', collectWisps, msBudget)   (call repeatedly until mode !== 'ride')
 (() => {
   window.__nl = window.__nl || 3;
-  window.__bot = (collect) => {
-    const g = NR.activeFork;
+  window.__bot = (collect, free) => {   // free: steer as on open road even at a fork (a written fork he has sent: every lane rides through)
+    const g = free ? null : NR.activeFork;
     if (g) { const p = g.posts.find(q => q.oi === g.fork.a); if (p) NR.lane = p.lane; return; }
     const near = NR.objs.filter(o => !o.hit && o.type && o.d - NR.dist > 0 && o.d - NR.dist < 26);
     const bad = l => near.some(o => (o.type === 'obstacle' || o.type === 'puddle') && o.lane === l && o.d - NR.dist < 22);

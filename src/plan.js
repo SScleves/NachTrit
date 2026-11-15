@@ -36,9 +36,10 @@ function planFiller(len, quiet, tail = 0) {
   const start = S.planCursor, end = start + len;
   if (quiet) { S.planCursor = end; return; }   // review road: nothing to dodge and nothing to collect, the lamp holds there
   let d = start + 10;
-  while (d < end - 8 - tail) {   // tail: the last metres stay empty before a written fork (its card, and the field, come up there)
+  while (d < end - 8) {
     const gap = 11 + S.speed * 0.5;
-    const obRate = !L ? 0.72 : L.obstacles === 'none' ? 0 : L.obstacles === 'puddles' ? 0.35 : L.obstacles === 'light' ? 0.5 : 0.72;
+    // tail: before a written fork the last metres hold wisps but nothing to dodge (its card, and the field, may come up there)
+    const obRate = d >= end - 8 - tail ? 0 : !L ? 0.72 : L.obstacles === 'none' ? 0 : L.obstacles === 'puddles' ? 0.35 : L.obstacles === 'light' ? 0.5 : 0.72;
     if (S.wispEasy && d < 200) {   // tier 1, the first 200 m: the first wisps are unmissable, in the lane he starts in
       for (let i = 0; i < 5; i++) add(wisp(), d + i * 2.2, LANE_X.length === 2 ? 0 : 1, 'wisp');
     } else if (Math.random() < obRate) {

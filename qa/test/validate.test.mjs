@@ -93,3 +93,12 @@ test('sentence length: up to two words over maxWords is a warning, more is an er
   fires(s(9), /9 words, max 8/, 'W'); fires(s(10), /10 words, max 8/, 'W');
   fires(s(11), /11 words, max 8/);
 });
+test('accept (writing mode, PLAN.md phase 6): a list of other spellings, never a wrong option, never on a reading', () => {
+  const ok = withItem(8, { en: 'I ride home.', parts: ['Ik', { o: ['fiets', 'fietst'], a: 0, r: 'presens', w: 'x', accept: ['fiets'] }, 'naar huis', '.'] });
+  fires(ok, /accept repeats the answer/, 'W');
+  assert.deepEqual(run(withItem(0, { nl: 'de oké', w: 'the okay', accept: ['de okee'] })).E, []);
+  fires(withItem(8, { en: 'I ride home.', parts: ['Ik', { o: ['fiets', 'fietst'], a: 0, r: 'presens', w: 'x', accept: ['fietst'] }, '.'] }), /accept fietst is also a wrong option/);
+  fires(withItem(0, { nl: 'de hond', w: 'the dog', accept: 'de hont' }), /accept must be a list/);
+  fires(withItem(0, { nl: 'de hond', w: 'the dog', accept: ['ja!'] }), /exclamation mark/);
+  fires(withItem(6, { read: true, nl: 'Ik ben moe.', en: 'I am tired.', accept: ['x'] }), /accept does not apply/);
+});

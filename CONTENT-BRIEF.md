@@ -215,3 +215,19 @@ grammar returns in builds as review.
 
 `npm run validate` enforces these with the audits in `qa/` (0 mixed forks, 0 non-words outside a
 Spelling fork, the thread minimums).
+
+## Writing mode and `accept` (15 Nov 2026, PLAN phase 6)
+
+In writing mode the player types the gap instead of riding through a sign (`src/write.js` says which forks, `src/match.js`
+judges what he typed). Nothing in the content has to change for it: the right option is the form he must write. Write
+content so that the right form is the only spelling a native would accept in the gap. Where Dutch allows a second
+spelling (oké and okee), list it:
+
+```js
+{ w: 'okay', nl: 'oké', accept: ['okee'] }                                   // word, look, listen, de/het items: on the item
+{ en: 'Okay.', parts: [{ o: ['Oké', 'Ok'], a: 0, r: 'woord', w: 'why line', accept: ['Okee'] }, '.'] }   // build items: on the fork
+```
+
+`accept` is a list of strings, never one of the fork's wrong options (the validator refuses that) and never on a reading.
+The matcher already ignores case, space, final punctuation and the kind of apostrophe, and treats a missing accent, trema
+or y for ij as a typo (counted, shown with the mark), so do not list those. Gaps of two or more words are not written yet.
