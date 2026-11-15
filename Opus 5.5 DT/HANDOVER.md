@@ -332,3 +332,29 @@ Report: `reports/dt-payoff.md`. Items 3 (the Amsterdam ending) and 4 (the shop) 
   `words`); `--die-after-stop` puts the lamp out 40 m after the stop. In the always-right collecting mode a restart counts as a
   death (FAIL). `qa/dt/lamp-balance.mjs` rides through a restart and has a column for it. `node qa/dt/payoff-shots.mjs`
   saves the phase 5 frames on the GPU (`--jobs word,signs,dawn,stop`, `--probe ids` lists lamps and shop signs per level).
+
+## 14. The shop (phase 5 item 4, branch `dt/shop`, 15 Nov 2026)
+
+Report: `reports/dt-shop.md`. Santi approved the five items on 15 Nov 2026.
+- **Pure rules** in `src/items.js` (`// @ts-check`, tested in `qa/test/items.test.mjs`): `ITEMS` (id, Dutch name, English line,
+  price share `k`, icon), `rideWorth` and `priceOf` (a clean 20-delivery ride at a tier from `FARES.fareFor`, times `k`, in 50
+  cents), `buy`, `carryFrom`, the numbers of each item (`STROOP`, `BELL`, `TREATS`) and `cribText`, the crib note's rule part.
+- **Money.** The ride's wallet `S.cents` is still a per-ride number that feeds the score. `showSummary` adds it to
+  `SAVE.purse` (cents), home or not. The shop spends the purse. Prices follow the furthest open town (`shopTier` in
+  `src/shop.js`).
+- **The bag.** `SAVE.inv` counts what the player owns (normalised, unknown ids kept for phase 7). `reset()` sets
+  `S.carry = carryFrom(SAVE.inv)`: one of each owned item, state 0 none, 1 ready, 2 spent, 3 working (the treats). An item is
+  taken out of `SAVE.inv` and the save written the moment it is used (`spend` in `src/shop.js`); `S.itemLog` lists the uses.
+  `restartFromStop` keeps `S.carry` as it is. Phase 7's power-ups join `ITEMS`, `S.carry` and the pill (`drawBag`).
+- **Where each item acts** (`src/loop.js`): the stroopwafel where the lamp reaches 0, before `die()` and so before the bus
+  stop (not after three wrong in a row); the bell in the collision loop when a dead one is in the bike's lane within 7 m
+  (`o.lane = -1`, `o.aside` walks him 2.2 m off); the treats widen the wisp catch to the lane beside and pull the wisp to the
+  bike over the last 12 m; the crib note on H or a tap on the bag (`useCrib`), which writes the rule into the card's why line,
+  adds 0.35 s a word to the gate's budget and marks `fork.cribbed` / `st.crib`. `noteLearn` (`src/flow.js`) then notes the
+  rule as seen-not-right and the item with `noteSeen` (seen +1, box unchanged).
+- **Nothing new is random or three.js.** No `Math.random`, no new objects: with an empty bag the seeded rides are the same.
+- **Save code.** Purse and bag go after the items in the paste code; a code from before them loads with an empty purse and
+  bag. `save.flags.tikkie = 1` once the one-cent Tikkie is paid (the Amsterdam ending reads it).
+- **Checks.** `node qa/ride.mjs 1,75 --carry stroop,bell,treats,crib` (any subset); `--no-dodge` lets the bot ride into the
+  dead (for the bell). Every level prints a `bag:` line. `flock /tmp/nachtrit-browser.lock node qa/dt/shop-shots.mjs` shoots
+  the shop, a purchase, the paid Tikkie, the bag pill, the crib note and the bell on the GPU at 1280x800 and 390x844.

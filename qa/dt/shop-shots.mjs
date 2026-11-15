@@ -26,8 +26,8 @@ const START = { v: 1, ride: 3, stars: { 1: 3, 2: 2, 3: 3, 41: 2 }, scores: {}, f
 async function newPage(w, h) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: w < 600, isMobile: w < 600 }); page.setDefaultTimeout(120000);   // a phone: touch, coarse pointer
   await page.route('**/favicon.ico', r => r.fulfill({ status: 204, body: '' }));
-  page.on('pageerror', e => errors.push(`${w}: ${e}`)); page.on('console', m => { if (m.type() === 'error') errors.push(`${w}: ${m.text()}`); });
-  page.on('response', r => { if (r.status() >= 400 && !/\/voice\/[0-9a-f]+\.mp3$/.test(r.url())) errors.push(`http ${r.status()}: ${r.url()}`); });
+  page.on('pageerror', e => errors.push(`${w}: ${e}`)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${w}: ${m.text()}`); });   // a failed load is listed with its URL below
+  page.on('response', r => { if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`); });
   return page;
 }
 const shot = async (page, name) => { const f = path.join(out, name + '.png'); await page.waitForTimeout(300); await page.screenshot({ path: f }); shots.push(f); };

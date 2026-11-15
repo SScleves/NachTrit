@@ -41,6 +41,16 @@ The combined branch `dt/all` is merged into `main` and live.
   the rider's head, ground mist costs 17 fewer draw calls. GPU run of 1, 12, 58, 75, 123 with 0 errors at
   59-60 fps; all 14 intro shots checked.
 
+## On branch `dt/shop`, waiting for the GPU check and merge (NR_VERSION 45)
+
+Phase 5 item 4, the shop (`reports/dt-shop.md`), the five items Santi approved on 15 November.
+- Every fare a ride earns goes into a saved purse. The night shop on the map sells a stroopwafel (half a lamp when it would
+  go out), a louder bell (the next dead one in your lane steps aside), dog treats (wisps in the lane beside you drift to
+  you for a ride), a crib note (H or a tap at a fork shows the rule; that answer does not count as known) and the one-cent
+  Tikkie (paid once, nothing happens). Prices follow the furthest town reached: a clean ride buys about one item.
+- What you own rides along, one of each a ride, shown in a bag pill; used only when needed.
+- A ride carrying nothing is identical to main (levels 1 and 75, field by field).
+
 ## On branch `dt/payoff`, waiting for the GPU check and merge (NR_VERSION 44)
 
 Phase 5 items 1, 2 and 5 (`reports/dt-payoff.md`). Items 3 (Amsterdam ending) and 4 (shop) wait for Santi.

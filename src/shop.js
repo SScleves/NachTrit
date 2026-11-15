@@ -4,16 +4,16 @@
 // drift in) and the crib note (H or a tap on the bag at a fork: the rule on the card, and the answer does not count as known).
 // The rules and numbers are pure, in src/items.js. Nothing here draws a random number or makes a three.js object, so a ride
 // that carries nothing is the same to the frame (qa/ride.mjs). src/loop.js and src/flow.js call in through the hub.
-import { BELL, bellSide, carrying, CONSUMABLES, cribSecs, cribText, ITEMS, itemOf, MAX_OWN, priceOf, STROOP, stroopSaves, buy } from './items.js?v=44';
-import { $, FARES } from './engine.js?v=44';
-import { LANE_X, persist, S, SAVE } from './state.js?v=44';
-import { setFace } from './rider.js?v=44';
-import { card, esc, say } from './hud.js?v=44';
-import { audioCtx, initAudio } from './audio.js?v=44';
-import { speak } from './speech.js?v=44';
-import { TOUCH } from './input.js?v=44';
-import { openMap, townOpen, towns } from './map.js?v=44';
-import './book.js?v=44';   // keeps the order the game's code runs in
+import { BELL, bellSide, carrying, CONSUMABLES, cribSecs, cribText, ITEMS, itemOf, MAX_OWN, priceOf, STROOP, stroopSaves, buy } from './items.js?v=45';
+import { $, FARES } from './engine.js?v=45';
+import { LANE_X, persist, S, SAVE } from './state.js?v=45';
+import { setFace } from './rider.js?v=45';
+import { card, esc, say } from './hud.js?v=45';
+import { audioCtx, initAudio } from './audio.js?v=45';
+import { speak } from './speech.js?v=45';
+import { TOUCH } from './input.js?v=45';
+import { openMap, townOpen, towns } from './map.js?v=45';
+import './book.js?v=45';   // keeps the order the game's code runs in
 
 // ---------- the bag on a ride ----------
 // S.carry (set in reset(), src/flow.js): item id -> 0 not carried, 1 ready, 2 spent, 3 working (the treats after their first
