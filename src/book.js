@@ -4,17 +4,17 @@
 // Also the two rides built from the learner model: the practice ride (the 20 weakest items, no stars, small fares; the end
 // card links to it when there were misses) and the trophy ride per saved town (all its items, no hints, double fares).
 // The rules behind it are pure: src/learn.js (the model, the lists) and src/save.js (the file and the code).
-import { bookWords, ruleRows, weakest } from './learn.js?v=48';
-import { decodeCode, encodeCode, fromFile, toFile } from './save.js?v=48';
-import { entryText } from './forks.js?v=48';
-import { VOICES } from './voice.js?v=48';
-import { $ } from './engine.js?v=48';
-import { contentIndex, persist, S, SAVE } from './state.js?v=48';
-import { esc } from './hud.js?v=48';
-import { initAudio } from './audio.js?v=48';
-import { speak } from './speech.js?v=48';
-import { openMap, openMission, pictogram, TOWN_OF, towns } from './map.js?v=48';
-import './wallet.js?v=48';   // keeps the order the game's code runs in
+import { bookWords, ruleRows, weakest } from './learn.js?v=49';
+import { decodeCode, encodeCode, fromFile, toFile } from './save.js?v=49';
+import { entryText } from './forks.js?v=49';
+import { VOICES } from './voice.js?v=49';
+import { $ } from './engine.js?v=49';
+import { contentIndex, persist, S, SAVE } from './state.js?v=49';
+import { esc } from './hud.js?v=49';
+import { initAudio } from './audio.js?v=49';
+import { speak } from './speech.js?v=49';
+import { openMap, openMission, pictogram, TOWN_OF, towns } from './map.js?v=49';
+import './wallet.js?v=49';   // keeps the order the game's code runs in
 
 // ---------- practice and trophy rides ----------
 const PRACTICE_N = 20, TROPHY_N = 30;

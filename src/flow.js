@@ -5,38 +5,38 @@
 // The learner model (PLAN.md phase 4, src/learn.js): a level ride counts in the save's ride counter, items due from earlier
 // levels replace up to a quarter of its deliveries (addReview), each item's first try moves its box (noteLearn), and the
 // save is written when the end card shows.
-import { refuelRight, TUNE } from './lamp.js?v=48';
-import { canRestart, capStars, CHECKPOINT } from './payoff.js?v=48';
-import { itemToEntry, levelQueue } from './forks.js?v=48';
-import { duePositions, noteItem, noteRule, noteSeen, reviewCap, selectDue } from './learn.js?v=48';
-import { carryFrom } from './items.js?v=48';
-import { rideSeed, rng as moveRng } from './moves.js?v=48';
-import { whyBudget } from './reading.js?v=48';
-import { match } from './match.js?v=48';
-import { wantOf, WRITE_STEPS } from './write.js?v=48';
-import { TASKS } from './tasks.js?v=48';
-import { VOICES } from './voice.js?v=48';
-import { groupMisses, markRight, returnSlot, shouldReturn, weakLine } from './review.js?v=48';
-import { $, BASE_SPEED, clamp, FARES, LANES2, LANES3, MAX_SPEED, today } from './engine.js?v=48';
-import { camera, scene } from './render.js?v=48';
-import { setRoadLook } from './road.js?v=48';
-import { PG } from './props.js?v=48';
-import { setTownId, setTownStyle, townId, townStyleOf } from './furniture.js?v=48';
-import { buildScenery, theme, THEMES } from './scenery.js?v=48';
-import { bike, dropPassenger, follower, rackGhost, setFace, setRackGhost } from './rider.js?v=48';
-import { BASE, contentIndex, flag, keyOf, L, LANE_X, MAXS, persist, progress, S, SAVE, saveProgress, scores, setFlag, setL, setLaneX, setSpeeds, unlocked } from './state.js?v=48';
-import { placeStop, plan, unplanFinish } from './plan.js?v=48';
-import { wordBack, wordsStart } from './words.js?v=48';
-import { setDawn } from './dawn.js?v=48';
-import { assembled, esc, fareRow, flash, hideCard, markedForm, say, toast, whyCard } from './hud.js?v=48';
-import { chime, initAudio } from './audio.js?v=48';
-import { speak, speakSeq } from './speech.js?v=48';
-import { G } from './signs.js?v=48';
-import { ambRide } from './ambience.js?v=48';
-import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=48';
-import { endingDue, playEnding } from './ending.js?v=48';
-import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=48';
-import { bagReset, fareNow, fitView, handed, openPractice, paidLine, payFare, settleRide, whyLine, writeDone } from './main.js?v=48';   // later modules, through the hub
+import { refuelRight, TUNE } from './lamp.js?v=49';
+import { canRestart, capStars, CHECKPOINT } from './payoff.js?v=49';
+import { itemToEntry, levelQueue } from './forks.js?v=49';
+import { duePositions, noteItem, noteRule, noteSeen, reviewCap, selectDue } from './learn.js?v=49';
+import { carryFrom } from './items.js?v=49';
+import { rideSeed, rng as moveRng } from './moves.js?v=49';
+import { whyBudget } from './reading.js?v=49';
+import { match } from './match.js?v=49';
+import { wantOf, WRITE_STEPS } from './write.js?v=49';
+import { TASKS } from './tasks.js?v=49';
+import { VOICES } from './voice.js?v=49';
+import { groupMisses, markRight, returnSlot, shouldReturn, weakLine } from './review.js?v=49';
+import { $, BASE_SPEED, clamp, FARES, LANES2, LANES3, MAX_SPEED, today } from './engine.js?v=49';
+import { camera, scene } from './render.js?v=49';
+import { setRoadLook } from './road.js?v=49';
+import { PG } from './props.js?v=49';
+import { setTownId, setTownStyle, townId, townStyleOf } from './furniture.js?v=49';
+import { buildScenery, theme, THEMES } from './scenery.js?v=49';
+import { bike, dropPassenger, follower, rackGhost, setFace, setRackGhost } from './rider.js?v=49';
+import { BASE, contentIndex, flag, keyOf, L, LANE_X, MAXS, persist, progress, S, SAVE, saveProgress, scores, setFlag, setL, setLaneX, setSpeeds, unlocked } from './state.js?v=49';
+import { placeStop, plan, unplanFinish } from './plan.js?v=49';
+import { wordBack, wordsStart } from './words.js?v=49';
+import { setDawn } from './dawn.js?v=49';
+import { assembled, esc, fareRow, flash, hideCard, markedForm, say, toast, whyCard } from './hud.js?v=49';
+import { chime, initAudio } from './audio.js?v=49';
+import { speak, speakSeq } from './speech.js?v=49';
+import { G } from './signs.js?v=49';
+import { ambRide } from './ambience.js?v=49';
+import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=49';
+import { endingDue, playEnding } from './ending.js?v=49';
+import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=49';
+import { bagReset, fareNow, fitView, handed, openPractice, paidLine, payFare, settleRide, whyLine, writeDone } from './main.js?v=49';   // later modules, through the hub
 
 // ---------- game flow ----------
 function start(lv) {

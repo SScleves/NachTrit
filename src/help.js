@@ -2,16 +2,16 @@
 // note, writing mode's Enter and Esc), the task labels in their own colours (from src/tasks.js, so a new label shows up here),
 // the lamp, the word book, the shop and the bag (from src/items.js), and the two sound settings: the Dutch voice and the night
 // sounds (src/ambience.js, save.settings.ambience). Nothing here is random or three.js.
-import { TASKS } from './tasks.js?v=48';
-import { ITEMS, SHOP_ITEMS } from './items.js?v=48';
-import { $ } from './engine.js?v=48';
-import { S } from './state.js?v=48';
-import { esc } from './hud.js?v=48';
-import { initAudio } from './audio.js?v=48';
-import { ambienceOn, setAmbience } from './ambience.js?v=48';
-import { TOUCH } from './input.js?v=48';
-import { openMap } from './map.js?v=48';
-import './shop.js?v=48';   // keeps the order the game's code runs in
+import { TASKS } from './tasks.js?v=49';
+import { ITEMS, SHOP_ITEMS } from './items.js?v=49';
+import { $ } from './engine.js?v=49';
+import { S } from './state.js?v=49';
+import { esc } from './hud.js?v=49';
+import { initAudio } from './audio.js?v=49';
+import { ambienceOn, setAmbience } from './ambience.js?v=49';
+import { TOUCH } from './input.js?v=49';
+import { openMap } from './map.js?v=49';
+import './shop.js?v=49';   // keeps the order the game's code runs in
 
 // what each task label asks, in the order a player meets them
 const TASK_LINES = {

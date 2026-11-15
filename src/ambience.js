@@ -3,11 +3,11 @@
 // quarter while a Dutch line plays (voiceTalking), so the voice is never under the night. save.settings.ambience 0 mutes it
 // (the help screen's Night sounds button). It never draws Math.random (its noise and its bell times come from a generator of
 // its own) and makes no three.js object, so seeded rides are unchanged. loop() calls ambTick every frame.
-import { audioCtx } from './audio.js?v=48';
-import { clamp } from './engine.js?v=48';
-import { persist, S, SAVE } from './state.js?v=48';
-import { townId } from './furniture.js?v=48';
-import { voiceTalking } from './speech.js?v=48';
+import { audioCtx } from './audio.js?v=49';
+import { clamp } from './engine.js?v=49';
+import { persist, S, SAVE } from './state.js?v=49';
+import { townId } from './furniture.js?v=49';
+import { voiceTalking } from './speech.js?v=49';
 
 // per town: how much water is heard (canals, rivers, the sea), the bell's pitch in Hz and how many strokes it gives
 const TOWN_SOUND = {
