@@ -4,7 +4,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JUMP, DUCK, jumpY, duckK, NEED, DUCK_NEED, crossing, clearWindow, upMeaning, rates, pickStretch, POWERS, stretchOf, stretchPieces, CAR, rng,
   rideSeed, guardOf, windowOf, clearOf } from '../../src/moves.js';
-import { ITEMS, pickUp, powerTick, clogsTake, carryFrom, TIMED } from '../../src/items.js';
+import { ITEMS, pickUp, powerTick, clogsTake, carryFrom, TIMED, flagAmounts, FLAG } from '../../src/items.js';
+import { WRITE_FARE } from '../../src/write.js';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+import { ROOT } from './helpers.mjs';
 
 test('the jump: off the road for its time, highest in the middle', () => {
   assert.equal(jumpY(-1), 0); assert.equal(jumpY(0), 0); assert.equal(jumpY(JUMP.dur + 0.01), 0);
@@ -109,4 +114,22 @@ test('power-ups share the shop\'s one bag: the clogs are kept in the save, the r
   assert.equal(clogsTake(1, 'puddle'), false); assert.equal(clogsTake(1, 'forkfence'), false); assert.equal(clogsTake(2, 'dead'), false, 'used');
   assert.equal(carryFrom({ clogs: 1 }).clogs, 1, 'kept clogs ride along next time');
   for (const it of ITEMS.filter(i => i.road)) { assert.equal(it.k, 0, 'never sold'); assert.ok(!/!/.test(it.nl + it.en)); }
+});
+
+test('the flag: every amount a passenger can name under it has a rendered voice file', () => {
+  const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(`${ROOT}/fares.js`, 'utf8'), ctx); const F = ctx.window.FARES;
+  const amounts = flagAmounts(F, WRITE_FARE);
+  // the extremes the game can reach: a one-fork reading at half fare (75 cents, floored to 70) doubled, and a long written gap on
+  // a trophy ride at tier 13 (12 euro, x2, x1.5 = 36 euro) doubled, plus the euro handed over with 'Klopt zo.'
+  assert.ok(amounts.includes(140) && amounts.includes(7200) && amounts.includes(7300));
+  assert.equal(amounts[amounts.length - 1], 7300);
+  for (const c of amounts) assert.equal(c % 10, 0, 'whole 10 cents');
+  assert.equal(FLAG.k, 2);
+  const voice = 'nl-NL-FennaNeural', lines = new Set(JSON.parse(fs.readFileSync(`${ROOT}/voice/lines.json`, 'utf8')).map(l => l.id));
+  const missing = [];
+  for (const c of [...amounts, ...flagAmounts(F, WRITE_FARE, 1)]) {
+    const text = F.euroToWords(c / 100), id = crypto.createHash('sha1').update(voice + '|' + text, 'utf8').digest('hex').slice(0, 12);
+    if (!lines.has(id) || !fs.existsSync(`${ROOT}/voice/${id}.mp3`)) missing.push(`${c}: ${text}`);
+  }
+  assert.deepEqual(missing, [], 'run npm run voice');
 });

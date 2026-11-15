@@ -92,6 +92,34 @@ export function pickUp(id, state, left) {
   if (!it.secs) return { state: 1, left: 0, keep: true };
   return { state: 3, left: (state === 3 ? Math.max(0, left) : 0) + it.secs, keep: false };
 }
+/**
+ * every amount a passenger can name while the flag works, in cents, sorted: the voice batch renders each (qa/voice-batch.mjs)
+ * and qa/test/moves.test.mjs checks each has a file. It follows the game's own order (src/plan.js planSentence, src/wallet.js
+ * settleRide and fareNow, src/flow.js for readings): a fare from fares.js fareFor at any tier and fork count, or a flat fare;
+ * halved when the item came back (halfFare); doubled on a trophy ride (fareK 2); a written gap times writeFare floored to 10
+ * cents (never a reading); then payCents for each number of wrong forks that still pays; then the flag; and the same plus the
+ * euro handed over when the tip line is 'Klopt zo.' (handed)
+ * @param {{ fareFor: (e: any, t: number) => number, payCents: (f: number, w: number, n: number) => number, halfFare: (c: number) => number, FLAT: Object<string, number> }} F
+ * @param {number} writeFare src/write.js WRITE_FARE @param {number} [flag] the flag's factor; 1 gives the amounts without it
+ * @returns {number[]}
+ */
+export function flagAmounts(F, writeFare, flag = FLAG.k) {
+  /** @type {Set<number>} */
+  const out = new Set();
+  /** @type {Array<{ read?: boolean, look?: boolean, dehet?: boolean, parts?: object[] }>} */
+  const entries = [{ read: true }, { look: true }, { dehet: true }];
+  for (let n = 1; n <= 12; n++) entries.push({ parts: Array.from({ length: n }, () => ({ o: [] })) });
+  for (const e of entries) for (let tier = 1; tier <= 13; tier++) for (const again of [false, true]) for (const k of [1, 2]) for (const written of e.read ? [false] : [false, true]) {
+    const forks = e.parts ? e.parts.length : 1;
+    let fare = F.fareFor(e, tier); if (again) fare = F.halfFare(fare); fare *= k; if (written) fare = Math.floor(fare * writeFare / 10) * 10;
+    for (let wrong = 0; wrong < Math.min(3, forks); wrong++) {
+      const pay = e.read ? fare : F.payCents(fare, wrong, forks); if (!(pay > 0)) continue;
+      const paid = pay * flag; out.add(paid); out.add(paid + 100);
+      if (e.read) break;
+    }
+  }
+  return [...out].sort((a, b) => a - b);
+}
 /** the seconds a timed power-up runs down by in dt: the tulip waits while a fork is up @param {string} id @param {number} dt @param {boolean} atFork */
 export const powerTick = (id, dt, atFork) => id === 'tulip' && atFork ? 0 : dt;
 /** a hit the clogs take: the dead, an obstacle, the low barrier, the bar, a car (not a puddle, not a fork's fence) @param {number} state @param {string} kind */

@@ -2,6 +2,7 @@
 // id = first 12 hex of sha1(voice + '|' + text). The hook in index.html must hash the same string (see voice/README.md).
 // usage: node qa/voice-batch.mjs            (run from the repo root; npm run voice:lines)
 import vm from 'node:vm'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
+import { flagAmounts } from '../src/items.js'; import { WRITE_FARE } from '../src/write.js';
 const ROOT = process.cwd();
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 // the game's own code: index.html and its modules in src/ (the fallback PANELS and the speak('...') lines live there)
@@ -58,6 +59,9 @@ for (const t of ctx.TOWNS || []) {
 // fares: every amount a passenger can name (10 cent steps up to 30 euro), the tips and the refusals
 const F = ctx.FARES;
 for (let c = 10; c <= 3000; c += 10) add(F.euroToWords(c / 100), VOICE.passenger, 'fare');
+// and every amount said while the flag power-up doubles a fare (phase 7, up to 73 euro: a written gap on a trophy ride), and
+// the few above 30 euro without it (a written trophy ride, up to 37 euro) (src/items.js flagAmounts)
+for (const c of [...flagAmounts(F, WRITE_FARE), ...flagAmounts(F, WRITE_FARE, 1)]) add(F.euroToWords(c / 100), VOICE.passenger, 'fare');
 F.TIPS.forEach(t => add(t.nl, VOICE.passenger, 'tip')); F.REFUSE.forEach(r => add(r.nl, VOICE.passenger, 'refuse'));
 
 // fixed lines spoken by the game: speak('...') with a literal
