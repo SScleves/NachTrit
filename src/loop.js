@@ -1,41 +1,42 @@
 // The loop: update(dt), one step of the world (the ride, the bend, the lamp and the night, forks and their reading time, the
 // dead, the camera, the HUD), the animation loop that lowers the resolution on a slow GPU, the warm-up that compiles every
 // material first, and the boot: ?map, ?cine, ?shot and ?level, then the title.
-import { HOLD_AT, READ_AHEAD, READ_THR } from './reading.js?v=45';
-import { lampLoss, lampReadK, TUNE } from './lamp.js?v=45';
-import { DAWN } from './payoff.js?v=45';
-import { onReviewRoad } from './review.js?v=45';
-import { VOICES } from './voice.js?v=45';
-import { $, clamp, FARES, lerp, NODES, rnd, ROAD_W, smooth, THREE } from './engine.js?v=45';
-import { MSAA, setMSAA } from './render-nodes.js?v=45';
-import { camera, clueLight, composer, DPR, gradePass, hemiLight, lampLight, nodePost, postSize, render, renderer, scene, setDPR } from './render.js?v=45';
-import { aurora, skyDome } from './sky.js?v=45';
+import { HOLD_AT, READ_AHEAD, READ_THR } from './reading.js?v=47';
+import { lampLoss, lampReadK, TUNE } from './lamp.js?v=47';
+import { DAWN } from './payoff.js?v=47';
+import { onReviewRoad } from './review.js?v=47';
+import { VOICES } from './voice.js?v=47';
+import { $, clamp, FARES, lerp, NODES, rnd, ROAD_W, smooth, THREE } from './engine.js?v=47';
+import { MSAA, setMSAA } from './render-nodes.js?v=47';
+import { camera, clueLight, composer, DPR, gradePass, hemiLight, lampLight, nodePost, postSize, render, renderer, scene, setDPR } from './render.js?v=47';
+import { aurora, skyDome } from './sky.js?v=47';
 import { bend, hillAt, hills, keepBehind, KERB_W, kerbL, kerbR, landL, landR, RIB_STEP, rise, roadRib, setHillPhase, updateRibbon, verge, vergeL,
-  vergeR, waterRib } from './road.js?v=45';
-import { LAMP_CONE_MAT, LAMP_HALO_MAT, LAMP_POOL_MAT, LAMP_STREAK_MAT, PG, WIN_GLOW_MAT } from './props.js?v=45';
-import { skyBands, tintFar } from './backdrop.js?v=45';
-import { scenery, sceneryPlace, theme, wieven } from './scenery.js?v=45';
-import { modelsReady } from './models.js?v=45';
-import { beam, bike, drawFace, faceState, follower, mountPassenger, rackGhost, riderTick, setFace, setFaceState } from './rider.js?v=45';
-import { bigSign, G, signpost } from './signs.js?v=45';
-import { ghostFigure } from './cast.js?v=45';
-import { cart, fence, puddle, roadArrow, TEACH_HALO_MAT, wisp } from './zombies.js?v=45';
-import { BASE, L, LANE_X, MAXS, nightDepth, S, setFlag } from './state.js?v=45';
-import { plan, signFrac } from './plan.js?v=45';
-import { wordsTick } from './words.js?v=45';
-import { card, endWhy, fareRow, flash, forkCard, say, setToastT, showCard, toast, toastT } from './hud.js?v=45';
-import { bark, chime, thump, tick } from './audio.js?v=45';
-import { speak, speakSeq } from './speech.js?v=45';
-import { goKnown, TOUCH } from './input.js?v=45';
-import { setIntroSeen, showIntro, startArt } from './intro.js?v=45';
-import { cineBegin, cineTick, setCineFrozen } from './cine.js?v=45';
-import { openMap, openTown, towns } from './map.js?v=45';
-import { die, lampHinted, levelDone, passStop, resolveFork, restartFromStop, setLampHinted, showSummary, start } from './flow.js?v=45';
-import { levelOf } from './book.js?v=45';
-import { payTikkie } from './wallet.js?v=45';
-import { bellRings, TREATS, treatsPull, treatsReach } from './items.js?v=45';
-import { bagTick, ringBell, stepAside, treatsCaught, useStroop } from './shop.js?v=45';
-import './debug.js?v=45';   // keeps the order the game's code runs in
+  vergeR, waterRib } from './road.js?v=47';
+import { LAMP_CONE_MAT, LAMP_HALO_MAT, LAMP_POOL_MAT, LAMP_STREAK_MAT, PG, WIN_GLOW_MAT } from './props.js?v=47';
+import { skyBands, tintFar } from './backdrop.js?v=47';
+import { scenery, sceneryPlace, theme, wieven } from './scenery.js?v=47';
+import { modelsReady } from './models.js?v=47';
+import { beam, bike, drawFace, faceState, follower, mountPassenger, rackGhost, riderTick, setFace, setFaceState } from './rider.js?v=47';
+import { bigSign, G, signpost } from './signs.js?v=47';
+import { ghostFigure } from './cast.js?v=47';
+import { cart, fence, puddle, roadArrow, TEACH_HALO_MAT, wisp } from './zombies.js?v=47';
+import { BASE, L, LANE_X, MAXS, nightDepth, S, setFlag } from './state.js?v=47';
+import { plan, signFrac } from './plan.js?v=47';
+import { wordsTick } from './words.js?v=47';
+import { card, endWhy, fareRow, flash, forkCard, say, setToastT, showCard, toast, toastT } from './hud.js?v=47';
+import { bark, chime, thump, tick } from './audio.js?v=47';
+import { speak, speakSeq } from './speech.js?v=47';
+import { goKnown, TOUCH } from './input.js?v=47';
+import { setIntroSeen, showIntro, startArt } from './intro.js?v=47';
+import { cineBegin, cineTick, setCineFrozen } from './cine.js?v=47';
+import { endingDebug } from './ending.js?v=47';
+import { openMap, openTown, towns } from './map.js?v=47';
+import { die, lampHinted, levelDone, passStop, resolveFork, restartFromStop, setLampHinted, showSummary, start } from './flow.js?v=47';
+import { levelOf } from './book.js?v=47';
+import { payTikkie } from './wallet.js?v=47';
+import { bellRings, TREATS, treatsPull, treatsReach } from './items.js?v=47';
+import { bagTick, ringBell, stepAside, treatsCaught, useStroop } from './shop.js?v=47';
+import './debug.js?v=47';   // keeps the order the game's code runs in
 
 let frameAcc = 0, frameN = 0, rideFrames = 0;
 
@@ -101,7 +102,7 @@ function update(dt) {
   S.speedNorm = MAXS > BASE ? (S.speed - BASE) / (MAXS - BASE) : 0;
 
   // lane movement + lean
-  const tx = LANE_X[S.lane]; const dx = tx - S.x;
+  const tx = S.cineX != null ? S.cineX : LANE_X[S.lane]; const dx = tx - S.x;   // cineX: a shot has put him off the road (W.place)
   S.x += dx * Math.min(1, dt * 9);
   S.lean = lerp(S.lean, clamp(dx * 0.6, -1, 1), dt * 8);
   bike.position.x = S.x; bike.rotation.z = -S.lean * 0.4; bike.rotation.y = -S.lean * 0.15; bike.rotation.x = Math.atan(S.grade) * 0.85;
@@ -333,7 +334,7 @@ function loop() {
   if (!startArt.live) render();   // under the live start painting the 3D scene cannot be seen
 }
 const q = new URLSearchParams(location.search);
-if (q.has('shot') || q.has('cine') || q.has('level')) await Promise.race([modelsReady, new Promise(r => setTimeout(r, 8000))]);   // a held frame shows the models, not the stand-ins
+if (q.has('shot') || q.has('cine') || q.has('level') || q.has('ending')) await Promise.race([modelsReady, new Promise(r => setTimeout(r, 8000))]);   // a held frame shows the models, not the stand-ins
 if (q.has('map')) { setIntroSeen(true); openMap(); if (q.get('map') !== '1') { const t = towns().find(x => x.id === q.get('map')); if (t) openTown(t); } }
 // ?cine=N plays the full intro from panel N (shots where they exist); ?cine=N&t=S stages shot N, steps it to S seconds and holds that frame
 if (q.has('cine')) {
@@ -346,6 +347,8 @@ if (q.has('cine')) {
     if (cineBegin(n)) { const T = parseFloat(q.get('t')) || 0; for (let i = 0; i < Math.round(T * 60); i++) cineTick(1 / 60); setCineFrozen(true); }
   }
 }
+// ?ending=N plays the Amsterdam ending from panel N; ?ending=N&t=S holds panel N's shot at S seconds (src/ending.js)
+if (q.has('ending')) { setIntroSeen(true); startArt.off(); endingDebug(q.get('ending'), q.get('t')); }
 if (q.has('shot')) {
   start(q.has('level') ? levelOf(q.get('level')) : null);   // by id (the content bundles append levels out of order), or practice, trophy-<town>
   if (q.has('hillphase')) setHillPhase(parseFloat(q.get('hillphase')) || 0);   // hill towns: where on the waves the ride starts, to look at a crest or a dip

@@ -54,6 +54,8 @@ The shot gets `W` (also `window.NRW` in the console).
 | `W.cam(px, py, pz, lx, ly, lz, fov)` | Camera position, the point it looks at, and optionally the field of view. |
 | `W.drift(t, a)` | After `cam`: a hand-held drift. `a = 1` is a calm operator. |
 | `W.fog(mul)` | Thicker (above 1) or thinner haze than the theme's, any time. |
+| `W.dawn(on)` | After `stage`: the set at dawn (`src/dawn.js`): every window lit, the dead with faces and no eyes, the pale haze, the sky repainted without moon or stars. The shot's end puts the night back. |
+| `W.place(x)` | Puts him (and his dogs, who follow him) at `x` across the road, off the lanes: on a pavement, at a door. Undone when the shot ends. |
 | `W.face(name, secs)` | His face: `deadpan`, `worry`, `smug`, `ouch`, `scream`. |
 | `W.rider` | The rider, as a shot may pose him. See below. Never reach into `W.bike.children` or `W.bike.userData`. |
 | `W.add(obj, x, y, z, ry, { ride })` | Puts a prop in the street. It rolls past with the street, unless `ride: true` keeps it beside him. Returns the object. Removed when the shot ends. |
@@ -140,6 +142,16 @@ like the mist banks in `shot-1.js`.
 - Never dispose a game material or geometry. If you make your own texture, set `mesh.userData.ownTex = true` and it is
   disposed when the shot ends.
 - Keep the draw calls under about 600 on the Intel Iris Xe and check the frame time.
+
+## Sets shared with the ending
+
+The Amsterdam ending (`src/ending.js`, its shots in `ending3d/ending.js` as `window.NREND`) stages four intro sets again.
+Those shots are made by a factory registered on `window.NRSET`, and the intro's own shot is `make({})`, unchanged:
+`NRSET.bridge` (shot 5: `mode` `'dawn'` or `'tourist'`), `NRSET.cafe` (shot 8: `town`, `fog`, `face`, `says`, `calm`,
+`waiter`, `tallB`, `turnAt`; `actor(name)` on the shot), `NRSET.bedroom` (shot 6: `ending`, `paid`, `time`) and
+`NRSET.book` (shot 10: `still`, `page: 2`). Shot 9 is wrapped as it is. After a change to one of these shots, run both
+`node qa/intro-sheet.mjs` and `node qa/dt/ending-shots.mjs`. `index.html?ending=N` plays the ending from panel N;
+`?ending=N&t=S` holds panel N's shot at S seconds.
 
 ## Testing
 

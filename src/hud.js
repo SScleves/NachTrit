@@ -1,11 +1,11 @@
 // The HUD: the card with the sentence and its gap, the task label and the "again" tag, the why card after a wrong answer,
 // the toast, the fare row, the lanes, first-letter hints and the flash.
-import { TASKS } from './tasks.js?v=45';
-import { VOICES } from './voice.js?v=45';
-import { $, FARES } from './engine.js?v=45';
-import { L, S } from './state.js?v=45';
-import './plan.js?v=45';   // keeps the order the game's code runs in
-import { speak, TOUCH } from './main.js?v=45';   // later modules, through the hub
+import { TASKS } from './tasks.js?v=47';
+import { VOICES } from './voice.js?v=47';
+import { $, FARES } from './engine.js?v=47';
+import { L, S } from './state.js?v=47';
+import './plan.js?v=47';   // keeps the order the game's code runs in
+import { speak, TOUCH } from './main.js?v=47';   // later modules, through the hub
 
 // ---------- HUD ----------
 const card = $('card'), toast = $('toast');

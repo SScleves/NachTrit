@@ -325,7 +325,7 @@
       <div id="mapfoot" style="position:relative;z-index:1;text-align:center;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none">
         <div class="maplegend"><span class="kb">LEFT / RIGHT: RIDE <i>·</i> ENTER or TAP: GO IN <i>·</i></span><span class="tp">TAP A TOWN TO RIDE THERE <i>·</i></span> <span>GREEN EASY, RED HARD</span></div>
         <div class="mapline"></div>
-        <div class="mapbtns"><button class="btn ghost" id="bookbtn">Word book</button><button class="btn ghost" id="shopbtn">Shop</button><button class="btn ghost" id="endless">Endless night (everything, hard)</button></div>
+        <div class="mapbtns"><button class="btn ghost" id="bookbtn">Word book</button><button class="btn ghost" id="shopbtn">Shop</button><button class="btn ghost" id="endingbtn" style="display:none">Watch the ending</button><button class="btn ghost" id="endless">Endless night (everything, hard)</button></div>
       </div>
       <div id="town" style="position:absolute;z-index:3;left:50%;bottom:0;transform:translate(-50%,105%);transition:transform .3s;width:min(96vw,760px);background:var(--card);border:1px solid rgba(255,255,255,.12);border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));pointer-events:auto">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div><div class="who" style="color:var(--dim);font-size:11px;letter-spacing:.12em;text-transform:uppercase" id="t_tier"></div><h1 style="font-size:28px;margin:0" id="t_name"></h1></div><button class="ico" id="t_close">✕</button></div>
@@ -409,69 +409,70 @@
   </div>
 </div>
 
-<script>window.NR_VERSION = 45;   /* the release: every local script tag below carries it as ?v=, so a release never mixes a new index.html with old cached files. Bump with node qa/check-versions.mjs --bump */</script>
+<script>window.NR_VERSION = 47;   /* the release: every local script tag below carries it as ?v=, so a release never mixes a new index.html with old cached files. Bump with node qa/check-versions.mjs --bump */</script>
 <script>window.onerror=(m,src,l,c)=>{document.getElementById('err').textContent+=`${m} (${l}:${c})\n`;};</script>
-<script src="data.js?v=45"></script>
-<script src="levels.js?v=45"></script>
-<script src="content/district2.js?v=45"></script>
-<script src="content/district3.js?v=45"></script>
-<script src="content/town-alblasserdam.js?v=45"></script>
-<script src="content/town-kinderdijk.js?v=45"></script>
-<script src="content/town-gouda.js?v=45"></script>
-<script src="content/towns.js?v=45"></script>
-<script src="content/towns-new.js?v=45"></script>
-<script src="fares.js?v=45"></script>
-<script src="voice/hash.js?v=45"></script>
-<script src="map-art.js?v=45"></script>
-<script src="content/extra.js?v=45"></script>
-<script src="intro/art.js?v=45"></script>
-<script src="intro/panel-1.js?v=45"></script>
-<script src="intro/panel-2.js?v=45"></script>
-<script src="intro/panel-3.js?v=45"></script>
-<script src="intro/panel-4.js?v=45"></script>
-<script src="intro/panel-5.js?v=45"></script>
-<script src="intro/panel-6.js?v=45"></script>
-<script src="intro/panel-7.js?v=45"></script>
-<script src="intro/panel-8.js?v=45"></script>
-<script src="intro/panel-9.js?v=45"></script>
-<script src="intro/panel-10.js?v=45"></script>
-<script src="intro/panel-11.js?v=45"></script>
-<script src="intro/panel-12.js?v=45"></script>
-<script src="intro/panel-13.js?v=45"></script>
-<script src="intro/panel-14.js?v=45"></script>
-<script src="intro/scene-street.js?v=45"></script>
-<script src="intro/scene-dyke.js?v=45"></script>
-<script src="intro/scene-square.js?v=45"></script>
-<script src="intro/scene-nightshop.js?v=45"></script>
-<script src="intro/scene-shops.js?v=45"></script>
-<script src="intro3d/shot-1.js?v=45"></script>
-<script src="intro3d/shot-2.js?v=45"></script>
-<script src="intro3d/shot-3.js?v=45"></script>
-<script src="intro3d/shot-4.js?v=45"></script>
-<script src="intro3d/shot-5.js?v=45"></script>
-<script src="intro3d/shot-6.js?v=45"></script>
-<script src="intro3d/shot-7.js?v=45"></script>
-<script src="intro3d/shot-8.js?v=45"></script>
-<script src="intro3d/shot-9.js?v=45"></script>
-<script src="intro3d/shot-10.js?v=45"></script>
-<script src="intro3d/shot-11.js?v=45"></script>
-<script src="intro3d/shot-12.js?v=45"></script>
-<script src="intro3d/shot-13.js?v=45"></script>
-<script src="intro3d/shot-14.js?v=45"></script>
-<script src="towns3d/alblasserdam.js?v=45"></script>
-<script src="towns3d/kinderdijk.js?v=45"></script>
-<script src="towns3d/gouda.js?v=45"></script>
-<script src="towns3d/zeeland.js?v=45"></script>
-<script src="towns3d/utrecht.js?v=45"></script>
-<script src="towns3d/denhaag.js?v=45"></script>
-<script src="towns3d/rotterdam.js?v=45"></script>
-<script src="towns3d/urk.js?v=45"></script>
-<script src="towns3d/texel.js?v=45"></script>
-<script src="towns3d/groningen.js?v=45"></script>
-<script src="towns3d/maastricht.js?v=45"></script>
-<script src="towns3d/nijmegen.js?v=45"></script>
-<script src="towns3d/amsterdam.js?v=45"></script>
+<script src="data.js?v=47"></script>
+<script src="levels.js?v=47"></script>
+<script src="content/district2.js?v=47"></script>
+<script src="content/district3.js?v=47"></script>
+<script src="content/town-alblasserdam.js?v=47"></script>
+<script src="content/town-kinderdijk.js?v=47"></script>
+<script src="content/town-gouda.js?v=47"></script>
+<script src="content/towns.js?v=47"></script>
+<script src="content/towns-new.js?v=47"></script>
+<script src="fares.js?v=47"></script>
+<script src="voice/hash.js?v=47"></script>
+<script src="map-art.js?v=47"></script>
+<script src="content/extra.js?v=47"></script>
+<script src="intro/art.js?v=47"></script>
+<script src="intro/panel-1.js?v=47"></script>
+<script src="intro/panel-2.js?v=47"></script>
+<script src="intro/panel-3.js?v=47"></script>
+<script src="intro/panel-4.js?v=47"></script>
+<script src="intro/panel-5.js?v=47"></script>
+<script src="intro/panel-6.js?v=47"></script>
+<script src="intro/panel-7.js?v=47"></script>
+<script src="intro/panel-8.js?v=47"></script>
+<script src="intro/panel-9.js?v=47"></script>
+<script src="intro/panel-10.js?v=47"></script>
+<script src="intro/panel-11.js?v=47"></script>
+<script src="intro/panel-12.js?v=47"></script>
+<script src="intro/panel-13.js?v=47"></script>
+<script src="intro/panel-14.js?v=47"></script>
+<script src="intro/scene-street.js?v=47"></script>
+<script src="intro/scene-dyke.js?v=47"></script>
+<script src="intro/scene-square.js?v=47"></script>
+<script src="intro/scene-nightshop.js?v=47"></script>
+<script src="intro/scene-shops.js?v=47"></script>
+<script src="intro3d/shot-1.js?v=47"></script>
+<script src="intro3d/shot-2.js?v=47"></script>
+<script src="intro3d/shot-3.js?v=47"></script>
+<script src="intro3d/shot-4.js?v=47"></script>
+<script src="intro3d/shot-5.js?v=47"></script>
+<script src="intro3d/shot-6.js?v=47"></script>
+<script src="intro3d/shot-7.js?v=47"></script>
+<script src="intro3d/shot-8.js?v=47"></script>
+<script src="intro3d/shot-9.js?v=47"></script>
+<script src="intro3d/shot-10.js?v=47"></script>
+<script src="intro3d/shot-11.js?v=47"></script>
+<script src="intro3d/shot-12.js?v=47"></script>
+<script src="intro3d/shot-13.js?v=47"></script>
+<script src="intro3d/shot-14.js?v=47"></script>
+<script src="ending3d/ending.js?v=47"></script>
+<script src="towns3d/alblasserdam.js?v=47"></script>
+<script src="towns3d/kinderdijk.js?v=47"></script>
+<script src="towns3d/gouda.js?v=47"></script>
+<script src="towns3d/zeeland.js?v=47"></script>
+<script src="towns3d/utrecht.js?v=47"></script>
+<script src="towns3d/denhaag.js?v=47"></script>
+<script src="towns3d/rotterdam.js?v=47"></script>
+<script src="towns3d/urk.js?v=47"></script>
+<script src="towns3d/texel.js?v=47"></script>
+<script src="towns3d/groningen.js?v=47"></script>
+<script src="towns3d/maastricht.js?v=47"></script>
+<script src="towns3d/nijmegen.js?v=47"></script>
+<script src="towns3d/amsterdam.js?v=47"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js", "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
-<script type="module" src="src/main.js?v=45"></script>
+<script type="module" src="src/main.js?v=47"></script>
 </body>
 </html>

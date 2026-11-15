@@ -50,6 +50,14 @@ Phase 5 item 4, the shop (`reports/dt-shop.md`), the five items Santi approved o
   Tikkie (paid once, nothing happens). Prices follow the furthest town reached: a clean ride buys about one item.
 - What you own rides along, one of each a ride, shown in a bag pill; used only when needed.
 - A ride carrying nothing is identical to main (levels 1 and 75, field by field).
+## On branch `dt/ending-build`, waiting for the GPU check and merge (NR_VERSION 45)
+
+Phase 5 item 3, the Amsterdam ending as Santi decided it on 15 Nov (`reports/dt-ending-build.md`, text in `STORY.md`).
+- Thirteen 3D panels at dawn (draft A, the tourist's "Een beetje." after the bridge, the dogs having to go out before the
+  title). He opens the grammar book and gets to page two: the plural, one rule, eleven exceptions.
+- Plays once, before the end card, the first time level 130 is delivered; Escape skips it; the map then has "Watch the
+  ending". The panel with the Tikkie reads the shop's `tikkie` flag when the shop lands. `?ending=N` plays it from panel N.
+- Seeded rides of levels 1 and 75 unchanged; the intro sheet passes; draw calls under 300.
 
 ## On branch `dt/payoff`, waiting for the GPU check and merge (NR_VERSION 44)
 

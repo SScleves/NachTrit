@@ -183,20 +183,31 @@
   const CAM1 = [3.6, 1.32, -1.0], CAM1E = [1.4, 0.98, 0.02], LOOK1 = [0.5, 1.02, 0.22], LOOK1E = [0.56, 0.74, 0.6];
   const CAM2 = [1.38, 1.42, -1.02], CAM2E = [1.02, 1.4, -0.92];
   let st = null;
+  // the Amsterdam ending (ending3d/) stages this room again through window.NRSET.bedroom(o): o.ending, the morning after (the
+  // set at dawn, the clock at o.time, no street beat); o.paid, the Tikkie already paid when the phone wakes; otherwise his hand
+  // comes out from under the duvet at PAY and pays it, and nothing happens. The intro's shot is make({})
+  let O = {};
+  const PAY = 3.55;
 
   // ---- canvases
   // the Tikkie on his phone, as the painting has it: Sanne asks one cent for the bitterballen, open since 2019
-  function screenTex(W) {
+  function screenTex(W, paid) {
     const [c, g] = H.canvas(256, 512);
     let gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#c4f4ff'); gr.addColorStop(1, '#7cc9e4');
     g.fillStyle = gr; g.fillRect(0, 0, 256, 512);
-    g.fillStyle = '#2a6f8c'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#d8f8ff'; g.font = '600 18px "Segoe UI", system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText('03:00', 14, 16);
+    g.fillStyle = '#2a6f8c'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#d8f8ff'; g.font = '600 18px "Segoe UI", system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(O.time || '03:00', 14, 16);
     g.fillRect(214, 9, 26, 13); g.fillStyle = '#2a6f8c'; g.fillRect(229, 12, 9, 7);
     g.fillStyle = '#3d9cc0'; g.fillRect(0, 30, 256, 62); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = '800 40px "Segoe UI", system-ui, sans-serif'; g.fillText('Tikkie', 128, 62);
     g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 146, 38, 0, 7); g.fill(); g.fillStyle = '#3d9cc0'; g.font = '800 44px "Segoe UI", system-ui, sans-serif'; g.fillText('S', 128, 148);
     g.fillStyle = '#123a4c'; g.font = '600 24px "Segoe UI", system-ui, sans-serif'; g.fillText('Sanne vraagt', 128, 214);
     g.font = '800 70px "Segoe UI", system-ui, sans-serif'; g.fillText('€ 0,01', 128, 278);
     g.font = '500 21px "Segoe UI", system-ui, sans-serif'; g.fillText('voor de bitterballen', 128, 330);
+    if (paid) {   // paid: a green tick where the button was, and the date it was settled
+      g.fillStyle = '#2a7a4a'; g.font = '700 21px "Segoe UI", system-ui, sans-serif'; g.fillText('betaald', 128, 362);
+      g.fillStyle = '#2f9a5a'; g.beginPath(); g.arc(128, 448, 34, 0, 7); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(111, 449); g.lineTo(124, 462); g.lineTo(147, 434); g.stroke();
+      return H.tex(st, W, c, true);
+    }
     g.fillStyle = '#b8282a'; g.font = '700 21px "Segoe UI", system-ui, sans-serif'; g.fillText('open sinds 2019', 128, 362);
     g.fillStyle = '#123a4c'; g.beginPath(); g.roundRect ? g.roundRect(30, 420, 196, 56, 14) : g.rect(30, 420, 196, 56); g.fill();
     g.fillStyle = '#ffffff'; g.font = '800 30px "Segoe UI", system-ui, sans-serif'; g.fillText('Betalen', 128, 449);
@@ -221,9 +232,9 @@
     const [c, g] = H.canvas(256, 128);
     g.fillStyle = '#0c0606'; g.fillRect(0, 0, 256, 128);
     // seven-segment digits, drawn as bars so they stay whole and readable at the size the clock has on screen
-    const SEG = { 0: 'abcdef', 3: 'abcdg' }, w = 40, h = 76, t = 11, y0 = 26;
+    const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }, w = 40, h = 76, t = 11, y0 = 26;
     const digit = (n, x) => { const on = SEG[n]; for (const [k, rx, ry, rw, rh] of [['a', x, y0, w, t], ['g', x, y0 + (h - t) / 2, w, t], ['d', x, y0 + h - t, w, t], ['f', x, y0, t, h / 2], ['b', x + w - t, y0, t, h / 2], ['e', x, y0 + h / 2, t, h / 2], ['c', x + w - t, y0 + h / 2, t, h / 2]]) { g.fillStyle = on.includes(k) ? '#ff3a22' : '#2a0c0a'; g.fillRect(rx, ry, rw, rh); } };
-    digit(0, 22); digit(3, 72); digit(0, 144); digit(0, 194);
+    const d = (O.time || '03:00').replace(':', ''); digit(d[0], 22); digit(d[1], 72); digit(d[2], 144); digit(d[3], 194);
     return H.tex(st, W, c, true);
   }
   // a soft round wash with no visible edge, for light on a wall (dithered, so the dark room shows no rings)
@@ -275,8 +286,9 @@
   // ---- the set
   function build(W) {
     const THREE = W.THREE, P = (x, y, z) => H.P(W, x, y, z);
-    H.stage(W, st, { fog: 1.45, sky: 0.5, moon: 0.15 });
-    const R = st.room = H.room(W, st, ROOM), g = R.g;
+    H.stage(W, st, O.ending ? { fog: 1.1 } : { fog: 1.45, sky: 0.5, moon: 0.15 });
+    if (O.ending && W.dawn) W.dawn();   // the morning after: the street outside at dawn, the room in its grey light
+    const R = st.room = H.room(W, st, O.ending ? Object.assign({}, ROOM, { tint: 0x6a7282, glow: 0x14161a, ceil: 0x4a4c52 }) : ROOM), g = R.g;   // the morning: paler walls
     const mk = (o, warm) => H.mat(st, W.Mat(o, warm ? W.TINT.warm : W.TINT.cool));
     const M = st.M = {
       wood: mk({ color: 0x2c2018 }, 1), stand: mk({ color: 0x3a2a1e }, 1), sheet: mk({ color: 0x8e96a4 }), duvet: mk({ color: 0x4a566a }),
@@ -335,7 +347,8 @@
     ph.lookAt(P(CAM1E[0], 0.95, CAM1E[2])); ph.rotateX(-0.32); st.phoneQ = ph.quaternion.clone();
     ph.scale.setScalar(1.2);
     const body = new THREE.Mesh(W.KG.box, M.black); body.scale.set(0.077, 0.157, 0.009); body.position.set(0, 0.079, 0); ph.add(body);
-    st.screenMat = H.mat(st, new THREE.MeshBasicMaterial({ map: screenTex(W), color: 0x000000 }));
+    st.screenMat = H.mat(st, new THREE.MeshBasicMaterial({ map: screenTex(W, !!O.paid), color: 0x000000 }));
+    if (O.ending && !O.paid) st.paidTex = screenTex(W, true);
     const scr = new THREE.Mesh(W.KG.plane, st.screenMat); scr.scale.set(0.068, 0.138, 1); scr.position.set(0, 0.079, 0.0048); ph.add(scr);
     const glow = (col, op, sprite) => H.mat(st, W.GlowMat(W.glowTex, col, op, sprite));
     st.halo = new THREE.Sprite(glow(0x8fe4ff, 0, true)); st.halo.position.set(0, 0.08, 0.04); st.halo.scale.set(0.5, 0.5, 1); ph.add(st.halo);
@@ -363,6 +376,7 @@
     const slab = new THREE.Mesh(W.KG.plane, H.mat(st, W.GlowMat(H.tex(st, W, lc, false), 0x6f86a8, 0.13)));
     slab.rotation.order = 'YXZ'; slab.rotation.set(-Math.PI / 2, 0.42, 0); slab.position.set(1.55, 0.012, -0.55); slab.scale.set(1.3, 1.9, 1); slab.renderOrder = 2; g.add(slab);
 
+    if (O.ending) { if (!O.paid) st.hand = hand(W, g); return; }   // the ending: the room only, and his hand if there is something to pay
     // ---- the street: the same request in window after window across the road, near to far
     const ctex = cardTex(W), cells = [0, 1, 2].map(i => { const q = H.geo(st, new THREE.PlaneGeometry(CARD.pw, CARD.ph)), uv = q.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setX(j, (i + uv.getX(j)) / 3); return q; });
     const wins = windowsAcross(W, H.RZ - 72, H.RZ + 9).sort((a, b) => b.z - a.z);
@@ -396,6 +410,19 @@
     const road = st.dead[2]; if (road) W.say('Tikkie: €0,01', road.d, { from: 4.9, to: 7.2, dy: 2.25 });
   }
 
+  // his hand for the ending: out from under the duvet, a sleeve of his pyjamas, a flat hand and one finger to tap with. In the
+  // room's frame it rests by the pillow (x 0.62, z 1.05) and reaches to the phone; update moves it
+  function hand(W, g) {
+    const THREE = W.THREE, h = new THREE.Group(), k = W.kit();
+    const skin = H.mat(st, W.Mat({ color: 0xc89878 }, W.TINT.warm)), sleeve = H.mat(st, W.Mat({ color: 0x5a6478 }));
+    W.kadd(k, W.KG.cyl, sleeve, 0, 0, 0.17, Math.PI / 2, 0, 0, 0.075, 0.26, 0.075);    // the sleeve, along plus z behind the wrist
+    W.kadd(k, W.KG.ball, skin, 0, 0, 0.0, 0, 0, 0, 0.075, 0.035, 0.1);                // the hand, flat
+    W.kadd(k, W.KG.ball, skin, 0.0, 0.004, -0.075, 0, 0, 0, 0.022, 0.02, 0.07);      // the finger it taps with
+    W.kadd(k, W.KG.ball, skin, 0.03, -0.004, -0.045, 0, 0, 0, 0.02, 0.018, 0.05);    // the others, curled
+    W.kadd(k, W.KG.ball, skin, -0.03, -0.004, -0.045, 0, 0, 0, 0.02, 0.018, 0.05);
+    W.kbuild(k, h); h.visible = false; g.add(h);
+    return h;
+  }
   // the panes of the houses across the road, read from the town's own merged window quads (the window atlas): every quad of
   // window size that faces the road, with its centre in the world and its atlas cell (0 to 2 lit, 3 dim, 4 and 5 dark)
   function windowsAcross(W, zMin, zMax) {
@@ -423,16 +450,17 @@
 
   const PING1 = 0.35, PING2 = 3.1, LOOKUP = 6.3;
   const ease = (W, t, t0, len) => W.smooth(W.clamp((t - t0) / len, 0, 1));
-  C[5] = {
-    hold: 8.2,
+  function make(o) { return {
+    hold: o.hold || 8.2,
     build(W) {
-      st = H.begin(); st.cards = [];
+      O = o; st = H.begin(); st.cards = [];
       const rand0 = Math.random; Math.random = H.rng(606);   // the same room, street and dead every time the shot is built
       try { build(W); } finally { Math.random = rand0; }
       this.update(W, 0, 0);
     },
     update(W, t, dt) {
       if (!st || !st.room) return;
+      if (O.ending) return ending(W, t, dt);
       // the phone: dark, then the Tikkie at the first ping; the reminder pings just before the cut
       const on = t >= PING1 ? 1 : 0, ping = (t >= PING1 ? Math.exp(-(t - PING1) * 4) : 0) + (t >= PING2 ? Math.exp(-(t - PING2) * 4) : 0);
       const wake = on * Math.min(1, (t - PING1) / 0.12);
@@ -480,5 +508,32 @@
       W.drift(t, 0.4);
     },
     dispose(W) { H.end(W, st); st = null; },
-  };
+  }; }
+  // the ending's beat: the phone wakes; his hand comes out from the bed, reaches, taps, goes back; the screen says paid. Then
+  // nothing. With o.paid it was paid already: the phone wakes on the paid card and nothing comes. The eye pushes in slowly
+  function ending(W, t, dt) {
+    const wake = t >= PING1 ? Math.min(1, (t - PING1) / 0.12) : 0, ping = t >= PING1 ? Math.exp(-(t - PING1) * 4) : 0;
+    const tap = st.hand ? Math.exp(-Math.max(0, t - PAY) * 5) * (t >= PAY ? 1 : 0) : 0;
+    if (st.hand && t >= PAY && st.screenMat.map !== st.paidTex) { st.screenMat.map = st.paidTex; st.screenMat.needsUpdate = true; }
+    st.screenMat.color.setScalar(0.06 + 0.84 * wake + 0.1 * Math.min(1, ping + tap));
+    st.halo.material.opacity = wake * (0.3 + 0.3 * ping + 0.3 * tap);
+    st.wallGlow.material.opacity = wake * 0.2; st.pool.material.opacity = wake * 0.3;
+    st.ring.material.opacity = 0; st.colon.visible = Math.floor(t * 2) % 2 === 0;
+    st.phone.quaternion.copy(st.phoneQ); st.phone.position.set(PHONE[0], PHONE[1], PHONE[2] + (t >= PING1 && t < PING1 + 0.45 ? Math.sin(t * 95) * 0.0025 : 0));
+    H.key(W, st, [WT0 - 0.6, 2.1, -0.4], [1.3, 0.4, 0.9], { color: 0xdfe4ea, angle: 1.1, distance: 6, decay: 1, intensity: 1.6 });   // the morning through the window
+    if (st.hand) {   // from the pillow to the phone's screen and back, a short pause on it
+      const out = ease(W, t, 2.35, 1.0) * (1 - ease(W, t, PAY + 0.45, 1.1)), h = st.hand;
+      h.visible = out > 0.01;
+      const a = [0.66, 0.66, 1.08], b = [PHONE[0] + 0.07, NS.top + 0.13, PHONE[2] + 0.11];
+      h.position.set(W.lerp(a[0], b[0], out), W.lerp(a[1], b[1], out) + 0.035 * Math.sin(Math.PI * out) - 0.012 * tap, W.lerp(a[2], b[2], out));
+      h.rotation.set(-0.35 * out, -0.25, 0);
+    }
+    const k = 0.75 * ease(W, t, 0, 6.5) + 0.25 * W.clamp(t / 6.5, 0, 1), nar = H.view(W).narrow, END = [1.12, 0.92, 0.24];   // in closer than the intro, so the screen reads
+    const c = i => W.lerp(CAM1[i], END[i], Math.min(1, k)), l = i => W.lerp(W.lerp(LOOK1[i], LOOK1E[i], k), LOOK1E[i], nar);
+    const a = H.P(W, c(0), c(1), c(2)), b = H.P(W, l(0), l(1), l(2));
+    W.cam(a.x, a.y, a.z, b.x, b.y, b.z, H.lens(W, W.lerp(50, 40, k), 15, 9));
+    W.drift(t, 0.45);
+  }
+  C[5] = make({});
+  (window.NRSET = window.NRSET || {}).bedroom = make;
 })();

@@ -1,32 +1,34 @@
 // The cinematic intro: 3D shots staged in the game's own world. intro3d/shot-N.js registers window.NRCINE[N-1]; W is the
 // handle a shot gets (the world's builders, stage, hide, cam, say, title), also window.NRW. cineBegin, cineTick and cineEnd run a
 // shot and put everything back after it.
-import { $, BASE_SPEED, clamp, LANES3, lerp, MAX_SPEED, pick, rnd, ROAD_W, smooth, THREE } from './engine.js?v=45';
-import { NODEFX } from './render-nodes.js?v=45';
-import { camera, lampLight, render, scene } from './render.js?v=45';
-import { GlowMat, glowTex, M, Mat, TINT } from './materials.js?v=45';
-import { KERB_W, setBehind, setRoadLook } from './road.js?v=45';
-import { PG, PM } from './props.js?v=45';
-import { kadd, kb, kbuild, KG, kit, ktube, PK } from './kit.js?v=45';
-import { bikeRow, bins, crates, ducks, lamppost, moorings, setTownId, setTownStyle, townId, townStyleOf, windmill } from './furniture.js?v=45';
-import { bench, bikeProp, boat, bollard, bridge, cheeseCart, church, drawbridge, house, reeds, tulipBox } from './houses.js?v=45';
-import { backRow, canalBridge, flagNL, LANDMARK, terrace, tower, treeCard } from './backdrop.js?v=45';
-import { buildScenery, scenery, theme, THEMES } from './scenery.js?v=45';
-import { beam, bike, rider, setFace } from './rider.js?v=45';
-import { labelTexture } from './signs.js?v=45';
-import { ghostFigure } from './cast.js?v=45';
-import { fence, wisp, zombie, zombieParts } from './zombies.js?v=45';
-import { S, setL, setLaneX, setSpeeds } from './state.js?v=45';
-import { hideCard } from './hud.js?v=45';
-import './intro.js?v=45';   // keeps the order the game's code runs in
-import { reset, update } from './main.js?v=45';   // later modules, through the hub
+import { $, BASE_SPEED, clamp, LANES3, lerp, MAX_SPEED, pick, rnd, ROAD_W, smooth, THREE } from './engine.js?v=47';
+import { NODEFX } from './render-nodes.js?v=47';
+import { camera, lampLight, render, scene } from './render.js?v=47';
+import { GlowMat, glowTex, M, Mat, TINT } from './materials.js?v=47';
+import { KERB_W, setBehind, setRoadLook } from './road.js?v=47';
+import { PG, PM } from './props.js?v=47';
+import { kadd, kb, kbuild, KG, kit, ktube, PK } from './kit.js?v=47';
+import { bikeRow, bins, crates, ducks, lamppost, moorings, setTownId, setTownStyle, townId, townStyleOf, windmill } from './furniture.js?v=47';
+import { bench, bikeProp, boat, bollard, bridge, cheeseCart, church, drawbridge, house, reeds, tulipBox } from './houses.js?v=47';
+import { backRow, canalBridge, flagNL, LANDMARK, terrace, tower, treeCard } from './backdrop.js?v=47';
+import { buildScenery, scenery, theme, THEMES } from './scenery.js?v=47';
+import { paintSky } from './sky.js?v=47';
+import { beam, bike, rider, setFace } from './rider.js?v=47';
+import { labelTexture } from './signs.js?v=47';
+import { ghostFigure } from './cast.js?v=47';
+import { fence, wisp, zombie, zombieParts } from './zombies.js?v=47';
+import { S, setL, setLaneX, setSpeeds } from './state.js?v=47';
+import { setDawn } from './dawn.js?v=47';
+import { hideCard } from './hud.js?v=47';
+import './intro.js?v=47';   // keeps the order the game's code runs in
+import { reset, update } from './main.js?v=47';   // later modules, through the hub
 
 // ---------- the cinematic intro: 3D shots in the game's own world ----------
 // intro3d/shot-N.js registers window.NRCINE[N-1] = { build(W), update(W, t, dt), dispose(W) }: a few seconds staged from the
 // game's own builders, its camera and actors moved by update(); the intro's captions run over it in letterbox. A panel
 // without a shot keeps its pixel painting. ?cine=N plays the intro from panel N; ?cine=N&t=S freezes shot N at S seconds.
 const CINE = window.NRCINE = window.NRCINE || [];
-let cineShot = null, cineT = 0, cineFrozen = false, cineTitleAt = Infinity, cineDy = 0;
+let cineShot = null, cineT = 0, cineFrozen = false, cineTitleAt = Infinity, cineDy = 0, cineDawn = false;
 function setCineFrozen(v) { cineFrozen = v; }   // ?cine=N&t=S holds a shot (an imported binding is read-only)
 const cineProps = [], cineSays = [], cineHidden = [], _cineV = new THREE.Vector3();
 const W = {
@@ -65,10 +67,14 @@ const W = {
   // the wheels turn at v; the world rolls past at world (default v). W.speed(7, 0) stops the street while he rides on (see ride)
   speed(v, world) { S.speed = v; S.slow = 1; S.cineSpeed = world == null ? v : world; },
   fog(mul) { S.fogMul = mul; },                                                   // thicker (> 1) or thinner haze than the theme's
+  // the set at dawn (src/dawn.js): after stage(), every window lit, the dead with faces, the pale haze. The shot's end puts the night back
+  dawn(on = true) { setDawn(on ? { id: townId } : null); cineDawn = on; if (on) paintSky(theme.fog, { moon: false, stars: false }); },   // no moon, no stars at first light; the next set repaints its own sky
   cam(px, py, pz, lx, ly, lz, fov) { camera.position.set(px, py, pz); if (fov && camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.lookAt(lx, ly, lz); },
   // after cam(): a hand-held drift, a = 1 is a calm operator; it moves the eye a few centimetres and rolls it a little
   drift(t, a = 1) { camera.position.x += a * 0.03 * (Math.sin(t * 0.9) + 0.5 * Math.sin(t * 2.3 + 1)); camera.position.y += a * 0.02 * Math.sin(t * 1.3 + 2); camera.rotateZ(a * 0.004 * Math.sin(t * 0.7)); },
   face(name, secs) { setFace(name, secs || 99, false); },
+  // him (and his dogs, who follow him) across the road at x, off the lanes: on a pavement, at a door. The shot's end puts him back
+  place(x) { S.cineX = x; S.x = x; },
   // the rider, his lamp and its light at z along the road (0 is home; negative is ahead): a stopped street, a rider riding away
   ride(z) { bike.position.z = z; lampLight.position.z = z + 0.4; lampLight.target.position.z = z - 20; },
   // a prop stands in the street and rolls past with it; o.ride keeps it beside the rider instead
@@ -94,8 +100,9 @@ function cineEnd() {
   for (const p of cineProps) { scene.remove(p); p.traverse(m => { if (m.userData.ownTex && m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
   cineProps.length = 0; for (const s of cineSays) s.el.remove(); cineSays.length = 0;
   for (const o of cineHidden) { o.mesh.visible = true; o.cineHidden = false; } cineHidden.length = 0;
-  $('cinetitle').style.opacity = 0; cineShot = null; cineFrozen = false; S.fogMul = 1; S.cineSpeed = 0; bike.visible = true; beam.visible = true; W.ride(0); bike.rotation.set(0, 0, 0);
+  S.cineX = null; $('cinetitle').style.opacity = 0; cineShot = null; cineFrozen = false; S.fogMul = 1; S.cineSpeed = 0; bike.visible = true; beam.visible = true; W.ride(0); bike.rotation.set(0, 0, 0);
   setBehind(10, 20); cineDy = 0; camera.clearViewOffset();
+  if (cineDawn) { cineDawn = false; setDawn(null); }
   if (S.mode === 'cine') S.mode = 'start';
   $('intro').classList.remove('cine'); document.body.classList.remove('cine');
 }

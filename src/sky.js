@@ -1,7 +1,7 @@
 // The sky: a painted dome that follows the camera, the aurora band, and paintSky, which repaints the dome for a town's haze,
 // stars, glows, clouds and moon.
-import { clamp, THREE } from './engine.js?v=45';
-import { scene } from './render.js?v=45';
+import { clamp, THREE } from './engine.js?v=47';
+import { scene } from './render.js?v=47';
 
 // ---------- the sky: a painted dome that follows the camera ----------
 // pale haze at the horizon (exactly the fog colour, so the far town melts into it), a little bluer above, a darker cold slate overhead,
@@ -73,14 +73,16 @@ function paintSky(fogHex, o) {
       for (const off of [-W, 0, W]) { g.save(); g.translate(cx + off, cy); g.scale(w / 2, hh); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); }
     }
   }
-  // the moon: up and to the left of the road, small and veiled, in a wide soft halo
-  const mx = xOf(24), my = yOf(17);
+  // the moon: up and to the left of the road, small and veiled, in a wide soft halo (moon: false leaves it out, as at dawn)
+  if (o.moon !== false) paintMoon(g, xOf(24), yOf(17), px, py);
+  skyTex.needsUpdate = true;
+}
+function paintMoon(g, mx, my, px, py) {
   for (const [rad, a] of [[14, 0.07], [6, 0.1], [2.4, 0.14]]) {
     const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1); rg.addColorStop(0, `rgba(222,228,232,${a})`); rg.addColorStop(1, 'rgba(222,228,232,0)');
     g.save(); g.translate(mx, my); g.scale(rad * px, rad * py); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
   }
   g.save(); g.translate(mx, my); g.scale(0.75 * px, 0.75 * py); g.fillStyle = 'rgba(214,220,220,0.42)'; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
-  skyTex.needsUpdate = true;
 }
 
 export { aurora, paintSky, skyDome };

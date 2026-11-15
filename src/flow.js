@@ -5,33 +5,34 @@
 // The learner model (PLAN.md phase 4, src/learn.js): a level ride counts in the save's ride counter, items due from earlier
 // levels replace up to a quarter of its deliveries (addReview), each item's first try moves its box (noteLearn), and the
 // save is written when the end card shows.
-import { refuelRight, TUNE } from './lamp.js?v=45';
-import { canRestart, capStars, CHECKPOINT } from './payoff.js?v=45';
-import { itemToEntry, levelQueue } from './forks.js?v=45';
-import { duePositions, noteItem, noteRule, noteSeen, reviewCap, selectDue } from './learn.js?v=45';
-import { carryFrom } from './items.js?v=45';
-import { whyBudget } from './reading.js?v=45';
-import { TASKS } from './tasks.js?v=45';
-import { VOICES } from './voice.js?v=45';
-import { groupMisses, markRight, returnSlot, shouldReturn, weakLine } from './review.js?v=45';
-import { $, BASE_SPEED, clamp, FARES, LANES2, LANES3, MAX_SPEED, today } from './engine.js?v=45';
-import { camera, scene } from './render.js?v=45';
-import { setRoadLook } from './road.js?v=45';
-import { PG } from './props.js?v=45';
-import { setTownId, setTownStyle, townId, townStyleOf } from './furniture.js?v=45';
-import { buildScenery, theme, THEMES } from './scenery.js?v=45';
-import { bike, dropPassenger, follower, rackGhost, setFace, setRackGhost } from './rider.js?v=45';
-import { BASE, contentIndex, flag, keyOf, L, LANE_X, MAXS, persist, progress, S, SAVE, saveProgress, scores, setFlag, setL, setLaneX, setSpeeds, unlocked } from './state.js?v=45';
-import { placeStop, plan, unplanFinish } from './plan.js?v=45';
-import { wordBack, wordsStart } from './words.js?v=45';
-import { setDawn } from './dawn.js?v=45';
-import { assembled, esc, fareRow, flash, hideCard, say, toast, whyCard } from './hud.js?v=45';
-import { chime, initAudio } from './audio.js?v=45';
-import { speak, speakSeq } from './speech.js?v=45';
-import { G } from './signs.js?v=45';
-import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=45';
-import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=45';
-import { bagReset, handed, openPractice, paidLine, payFare, settleRide, whyLine } from './main.js?v=45';   // later modules, through the hub
+import { refuelRight, TUNE } from './lamp.js?v=47';
+import { canRestart, capStars, CHECKPOINT } from './payoff.js?v=47';
+import { itemToEntry, levelQueue } from './forks.js?v=47';
+import { duePositions, noteItem, noteRule, noteSeen, reviewCap, selectDue } from './learn.js?v=47';
+import { carryFrom } from './items.js?v=47';
+import { whyBudget } from './reading.js?v=47';
+import { TASKS } from './tasks.js?v=47';
+import { VOICES } from './voice.js?v=47';
+import { groupMisses, markRight, returnSlot, shouldReturn, weakLine } from './review.js?v=47';
+import { $, BASE_SPEED, clamp, FARES, LANES2, LANES3, MAX_SPEED, today } from './engine.js?v=47';
+import { camera, scene } from './render.js?v=47';
+import { setRoadLook } from './road.js?v=47';
+import { PG } from './props.js?v=47';
+import { setTownId, setTownStyle, townId, townStyleOf } from './furniture.js?v=47';
+import { buildScenery, theme, THEMES } from './scenery.js?v=47';
+import { bike, dropPassenger, follower, rackGhost, setFace, setRackGhost } from './rider.js?v=47';
+import { BASE, contentIndex, flag, keyOf, L, LANE_X, MAXS, persist, progress, S, SAVE, saveProgress, scores, setFlag, setL, setLaneX, setSpeeds, unlocked } from './state.js?v=47';
+import { placeStop, plan, unplanFinish } from './plan.js?v=47';
+import { wordBack, wordsStart } from './words.js?v=47';
+import { setDawn } from './dawn.js?v=47';
+import { assembled, esc, fareRow, flash, hideCard, say, toast, whyCard } from './hud.js?v=47';
+import { chime, initAudio } from './audio.js?v=47';
+import { speak, speakSeq } from './speech.js?v=47';
+import { G } from './signs.js?v=47';
+import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=47';
+import { endingDue, playEnding } from './ending.js?v=47';
+import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=47';
+import { bagReset, handed, openPractice, paidLine, payFare, settleRide, whyLine } from './main.js?v=47';   // later modules, through the hub
 
 // ---------- game flow ----------
 function start(lv) {
@@ -152,8 +153,13 @@ function showSummary(won) {
     + `<div>${S.cents > 0 ? `${f(S.cents)} into the purse. ` : ''}Purse ${f(SAVE.purse)}.${S.itemLog.length ? ' Used: ' + S.itemLog.map(u => u.id === 'stroop' ? 'the stroopwafel' : u.id === 'bell' ? 'the bell' : u.id === 'treats' ? `the dog treats (${S.treatsN} wisp${S.treatsN === 1 ? '' : 's'})` : 'the crib note').join(', ') + '.' : ''}</div>`;
   $('practice').style.display = L && S.missList.length ? '' : 'none';   // misses: a practice ride of the weakest items
   $('summary').style.display = 'flex';
+  return stars;
 }
-function levelDone() { S.mode = 'dying'; S.dieT = 10; showSummary(true); }
+// the last Amsterdam level delivered for the first time: the ending plays before the end card (src/ending.js), then the card comes back
+function levelDone() {
+  S.mode = 'dying'; S.dieT = 10; const stars = showSummary(true);
+  if (endingDue(L, stars)) playEnding(() => { S.mode = 'dead'; $('summary').style.display = 'flex'; });
+}
 $('go').onclick = () => { initAudio(); if (!introSeen) { setIntroSeen(true); $('start').style.display = 'none'; showIntro(openMap); } else openMap(); };
 $('replay').onclick = () => { $('start').style.display = 'none'; showIntro(openMap, null, true); }; $('tomap').onclick = openMap; $('endless').onclick = () => start(null);
 $('m_go').onclick = () => { const lv = pendingLevel; $('mission').style.display = 'none'; showLevelIntro(lv, () => start(lv)); }; $('m_back').onclick = openMap;

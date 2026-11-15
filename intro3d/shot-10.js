@@ -18,6 +18,9 @@
   const LAMP = 1.0;                                            // the strength of the lamp's light (the game's spot)
   const MIN_HALF_W = 16, MIN_HALF_V = 12.5;
   let st = null;
+  // the Amsterdam ending (ending3d/) stages this set twice through window.NRSET.book(o): o.still keeps the book shut with the
+  // plastic it came in lying beside it, o.page 2 turns page one over onto page two. The intro's shot is make({})
+  let O = {};
 
   function rng(a) { return () => { let t = a += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
@@ -96,6 +99,46 @@
     g.textAlign = 'center'; g.font = `24px ${SERIF}`; g.fillText('1', PW / 2 + 8, PH - 50);
     g.globalCompositeOperation = 'multiply'; const lf = g.createRadialGradient(PW * 0.45, -PH * 0.15, PH * 0.3, PW * 0.45, -PH * 0.15, PH * 1.35); lf.addColorStop(0, '#ffffff'); lf.addColorStop(1, '#b8ab98'); g.fillStyle = lf; g.fillRect(0, 0, PW, PH); g.globalCompositeOperation = 'source-over';
     return ownTex(W, c, true);
+  }
+  // page two, for the ending: the plural. One rule, eleven exceptions, and the reader's count in the margin
+  function page2Tex(W) {
+    const PW = 768, PH = 1100, [c, g] = canvas(PW, PH), r = rng(8);
+    g.fillStyle = '#efe8d6'; g.fillRect(0, 0, PW, PH);
+    for (let i = 0; i < 40; i++) { const x = r() * PW, y = r() * PH, rad = 20 + r() * 70, f = g.createRadialGradient(x, y, 0, x, y, rad); f.addColorStop(0, `rgba(180,150,100,${(r() * 0.05).toFixed(3)})`); f.addColorStop(1, 'rgba(180,150,100,0)'); g.fillStyle = f; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+    const gut = g.createLinearGradient(0, 0, 90, 0); gut.addColorStop(0, 'rgba(70,50,30,0.32)'); gut.addColorStop(1, 'rgba(70,50,30,0)'); g.fillStyle = gut; g.fillRect(0, 0, 90, PH);
+    const ink = '#2b2a2e', grey = '#5a5852', red = '#b8282a';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = grey; g.font = `22px ${SERIF}`; g.textAlign = 'left'; g.fillText('HOOFDSTUK 2', 84, 74); g.textAlign = 'right'; g.fillText('HET MEERVOUD', PW - 70, 74);
+    g.fillRect(84, 88, PW - 154, 2);
+    g.fillStyle = ink; g.textAlign = 'center'; g.font = `bold 104px ${SERIF}`; g.fillText('MEERVOUD', PW / 2 + 8, 236);
+    g.font = `italic 30px ${SERIF}`; g.fillText('Regel: het meervoud krijgt -en.', PW / 2 + 8, 312);
+    g.font = `27px ${SERIF}`; g.fillText('de fiets, de fietsen', PW / 2 + 8, 356);
+    g.fillRect(PW / 2 - 60, 392, 136, 2);
+    g.fillStyle = grey; g.font = `italic 26px ${SERIF}`; g.fillText('Uitzonderingen:', PW / 2 + 8, 448);
+    // eleven, in two columns, in the same ink as the rule
+    const ex = [['kind', 'kinderen'], ['ei', 'eieren'], ['lam', 'lammeren'], ['blad', 'bladeren'], ['stad', 'steden'], ['schip', 'schepen'],
+      ['lid', 'leden'], ['dag', 'dagen'], ['weg', 'wegen'], ['koe', 'koeien'], ['museum', 'musea']];
+    g.fillStyle = ink; g.font = `28px ${SERIF}`; g.textAlign = 'left';
+    ex.forEach(([a, b], i) => { const col = i < 6 ? 0 : 1, row = col ? i - 6 : i; g.fillText(`${a} – ${b}`, col ? 430 : 110, 512 + row * 54); });
+    const pencil = (pts, w, a) => { g.strokeStyle = red; g.globalAlpha = a || 0.9; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.globalAlpha = 1; };
+    // the reader's note: a tally of eleven strokes, and the count, circled
+    for (let i = 0; i < 11; i++) { const x = 420 + i * 16 + Math.floor(i / 5) * 12; pencil([[x, 832 + (i % 2) * 2], [x + 3, 878 - (i % 3) * 2]], 3.6); }
+    pencil([[412, 872], [500, 842]], 3); pencil([[504, 872], [592, 842]], 3);
+    g.save(); g.translate(300, 870); g.rotate(-0.08); g.fillStyle = red; g.globalAlpha = 0.95; g.font = `bold 52px ${HAND}`; g.textAlign = 'center'; g.fillText('elf?', 0, 0); g.restore();
+    const ring = []; for (let k = 0; k <= 40; k++) { const a = -0.4 + k / 40 * 6.9; ring.push([300 + Math.cos(a) * (78 + k * 0.4), 854 + Math.sin(a) * (44 + k * 0.2)]); } pencil(ring, 3.4);
+    g.fillStyle = grey; g.font = `italic 22px ${SERIF}`; g.textAlign = 'left'; g.fillText('Zie ook: het meervoud op -s (blz. 3).', 96, 960);
+    g.textAlign = 'center'; g.font = `24px ${SERIF}`; g.fillText('2', PW / 2 + 8, PH - 50);
+    g.globalCompositeOperation = 'multiply'; const lf = g.createRadialGradient(PW * 0.45, -PH * 0.15, PH * 0.3, PW * 0.45, -PH * 0.15, PH * 1.35); lf.addColorStop(0, '#ffffff'); lf.addColorStop(1, '#b8ab98'); g.fillStyle = lf; g.fillRect(0, 0, PW, PH); g.globalCompositeOperation = 'source-over';
+    return ownTex(W, c, true);
+  }
+  // the plastic the book came in, peeled off and dropped beside it: a crumpled sheet, a cold sheen along its folds
+  function plastic(W, set) {
+    const T = W.THREE, geo = ownGeo(new T.PlaneGeometry(0.13, 0.17, 10, 12).rotateX(-Math.PI / 2)), p = geo.attributes.position, r = rng(41);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, Math.max(0, 0.006 + 0.012 * Math.sin(x * 61 + z * 23) + 0.008 * Math.sin(z * 47 - x * 11) + (r() - 0.5) * 0.004)); }
+    geo.computeVertexNormals();
+    const sheet = new T.Mesh(geo, ownMat(W.Mat({ color: 0xaab8c4, transparent: true, opacity: 0.24, side: T.DoubleSide, depthWrite: false })));
+    const shine = new T.Mesh(geo, ownMat(W.GlowMat(W.glowTex, 0xdfefff, 0.09)));
+    for (const m of [sheet, shine]) { m.position.set(-0.2, TOP + 0.001, -0.05); m.rotation.y = 0.5; m.renderOrder = 4; set.add(m); }
   }
   function woodTex(W) {   // the table top: warm planks along x, a long grain, a few rings of old mugs
     const [c, g] = canvas(1024, 512), r = rng(3);
@@ -234,7 +277,7 @@
     W.kb(kbk, paper, 0.004, BT / 2, 0, BW - 0.016, BT - 2 * BOARD, BH - 0.014);
     W.kb(kbk, cloth, -BW / 2 - 0.002, BT / 2, 0, 0.006, BT, BH);
     W.kbuild(kbk, book);
-    st.pageMat = ownMat(new THREE.MeshBasicMaterial({ map: pageTex(W), color: 0xeadfca }));
+    st.pageMat = ownMat(new THREE.MeshBasicMaterial({ map: O.page === 2 ? page2Tex(W) : pageTex(W), color: 0xeadfca }));
     const page = new THREE.Mesh(ownGeo(new THREE.PlaneGeometry(BW - 0.012, BH - 0.01).rotateX(-Math.PI / 2)), st.pageMat); page.position.set(0.004, BT - BOARD + 0.0006, 0); book.add(page);
     const hinge = st.hinge = new THREE.Group(); hinge.position.set(-BW / 2, BT - BOARD / 2, 0); book.add(hinge);
     const kc = W.kit(); W.kb(kc, cloth, BW / 2, 0, 0, BW, BOARD, BH); W.kbuild(kc, hinge);
@@ -242,6 +285,12 @@
     const front = new THREE.Mesh(ownGeo(new THREE.PlaneGeometry(BW, BH).rotateX(-Math.PI / 2)), st.coverMat); front.position.set(BW / 2, BOARD / 2 + 0.0005, 0); hinge.add(front);
     const inside = new THREE.Mesh(ownGeo(new THREE.PlaneGeometry(BW, BH).rotateZ(Math.PI).rotateX(Math.PI / 2)), ownMat(new THREE.MeshBasicMaterial({ map: endTex(W), color: 0xc8bba6 }))); inside.position.set(BW / 2, -BOARD / 2 - 0.0005, 0); hinge.add(inside);
     book.position.set(0, TOP, 0);
+    if (O.page === 2) {   // page one, a leaf on the same hinge as the cover: it turns over onto the open cover and page two shows
+      const leaf = st.leaf = new THREE.Group(); leaf.position.set(-BW / 2 + 0.004, BT - BOARD + 0.0012, 0); book.add(leaf);
+      const one = new THREE.Mesh(ownGeo(new THREE.PlaneGeometry(BW - 0.012, BH - 0.01).rotateX(-Math.PI / 2)), ownMat(new THREE.MeshBasicMaterial({ map: pageTex(W), color: 0xeadfca }))); one.position.set((BW - 0.012) / 2, 0.0004, 0); leaf.add(one);
+      const back = new THREE.Mesh(ownGeo(new THREE.PlaneGeometry(BW - 0.012, BH - 0.01).rotateX(Math.PI / 2)), ownMat(new THREE.MeshBasicMaterial({ color: 0xc9bea8 }))); back.position.set((BW - 0.012) / 2, -0.0002, 0); leaf.add(back);
+    }
+    if (O.still) plastic(W, set);
 
     // dust: fine grains lifted off the cover as it moves and thrown up where it lands, a few soft clouds of it, and the motes that
     // hang in the light afterwards. The grains are one cloud of points; each fades on its own through its colour (they add light)
@@ -300,15 +349,20 @@
     const b = t - 1.42; return SHUT - 0.07 * Math.exp(-b * 9) * Math.abs(Math.sin(b * 16));
   }
 
-  C[9] = {
-    hold: 8.5,
+  // page one's leaf: lies on page two until the cover is down, then turns over onto the cover
+  function leafAngle(W, t) { const u = W.clamp((t - 2.3) / 0.75, 0, 1); return (SHUT - 0.004) * (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u)); }
+
+  function make(o) { return {
+    hold: o.hold || 8.5,
     build(W) {
-      st = { mats: [], tex: [], geo: [], props: [] };
+      O = o; st = { mats: [], tex: [], geo: [], props: [] };
       try { build(W); } catch (e) { this.dispose(W); throw e; }
       this.update(W, 0, 0);
     },
     update(W, t, dt) {
       if (!st || !st.set) return;
+      const tc = t; if (O.still) t = Math.min(t, 0.3);   // o.still: the book stays shut under his hands; only the eye moves (tc)
+      if (st.leaf) st.leaf.rotation.z = leafAngle(W, t);
       // the cover and the hand that flicks it: the fingertips lift its edge, it swings over and slaps down on the table
       const a = coverAngle(W, t); st.hinge.rotation.z = a;
       const ex = -BW / 2 + BW * Math.cos(Math.min(a, 0.5)), ey = TOP + BT + BW * Math.sin(Math.min(a, 0.5));   // the cover's free edge, while he still holds it
@@ -352,7 +406,7 @@
       d.head.rotation.set(Math.max(-0.04, Math.atan2(dy, Math.hypot(dx, dz))) + Math.sin(t * 2) * 0.01, Math.atan2(-dx, -dz) + Math.sin(t * 0.7) * 0.03, tilt);
       for (const e of d.ears) e.rotation.set(-0.2 * tilt * 2, 0, e.userData.s * 2 * tilt);
       // the eye: from his side of the table, a slow push in that tilts down until page one fills the picture, then a drift
-      const k1 = ease(W, t, 0.9, 6.6), late = Math.max(0, t - 7.5) * 0.004;
+      const k1 = O.still ? 0.55 * ease(W, tc, 0.2, 7.5) : ease(W, t, 0.9, 6.6), late = Math.max(0, t - 7.5) * 0.004;
       const A0 = [0.0, 0.66, 0.52], L0 = [-0.03, TOP + 0.07, -0.12];
       const A1 = [0.004, TOP + 0.43 - late, 0.065], L1 = [0.004, TOP + BT, -0.004];
       const cp = [0, 1, 2].map(i => W.lerp(A0[i], A1[i], k1)), lk = [0, 1, 2].map(i => W.lerp(L0[i], L1[i], k1));
@@ -362,7 +416,7 @@
       const dist = A1[1] - TOP - BT, fov1 = 0.97 * Math.max(2 * Math.atan((BH - 0.012) / 2 / dist / f) / DEG, 2 * Math.atan((BW - 0.014) / 2 / dist / asp) / DEG);
       const fov = W.lerp(fov0, fov1, k1);
       W.cam(...cp, ...lk, Math.min(fov, 70));
-      W.drift(t, 0.25);
+      W.drift(tc, 0.25);
     },
     dispose(W) {
       if (!st) return;
@@ -374,5 +428,7 @@
       for (const t of st.tex) t.dispose();
       st = null;
     },
-  };
+  }; }
+  C[9] = make({});
+  (window.NRSET = window.NRSET || {}).book = make;
 })();

@@ -448,7 +448,7 @@ Work proceeds on the defaults. Each is cheap to change if he says so before its 
 | Near-stop at long forks, up to 10 s without the go key | Keep, the go key is the answer | Phase 0 |
 | Up means go at a fork and jump between forks | Yes | Phase 7 |
 | Shop items and prices | Decided 15 Nov: stroopwafel, louder bell, dog treats, crib note (spiekbriefje), the one-cent Tikkie. Prices are shares of a clean 20-delivery ride at the furthest open town (fare table): stroopwafel 1.0, treats 0.8, bell 0.6, crib 0.5, Tikkie 8 (a town). Tier 1: € 46 / 37 / 27,50 / 23 / 368. Rides fill a saved purse. `reports/dt-shop.md` | Done (`dt/shop`) |
-| The ending: does he open the grammar book | Show him two drafts | Phase 5 |
+| The ending: does he open the grammar book | Decided 15 Nov: yes. Draft A with B3 after A2 and B10 for A11 (STORY.md, Ending) | Done |
 | Checkpoint caps the ride at two stars | Yes | Phase 5 |
 | Who does the native review | Decided 11 Nov: Claude, with sources when in doubt | Done |
 | Concept image B, lost | Ask Santi if he still has it | Any time |
