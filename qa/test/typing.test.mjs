@@ -127,7 +127,9 @@ test('clean, fold, loose and forms', () => {
 const marked = runs => runs.map(([t, m]) => m ? `[${t}]` : t).join('');
 test('markDiff marks the letters of the right form he typed otherwise or left out', () => {
   assert.equal(marked(markDiff('gewerkt', 'gewerkd')), 'gewerk[t]');
-  assert.equal(marked(markDiff('broden', 'brooden')), 'broden', 'an extra letter: nothing of the form to mark');
+  assert.equal(marked(markDiff('broden', 'brooden')), 'br[o]den', 'a letter too many marks the letter beside it');
+  assert.equal(marked(markDiff('bel', 'bell')), 'be[l]', 'a letter too many at the end');
+  assert.equal(marked(markDiff('groter', 'groter dan')), 'grote[r]', 'a word too many marks the end of the form');
   assert.equal(marked(markDiff('stuur', 'stur')), 'stu[u]r');
   assert.equal(marked(markDiff('één', 'een')), '[éé]n');
   assert.equal(marked(markDiff('ideeën', 'ideeen')), 'idee[ë]n');

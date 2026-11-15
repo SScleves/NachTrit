@@ -65,8 +65,9 @@ export function match(typed, want) {
 }
 
 /** the right form in runs, with the letters that differ from what he typed marked: [[text, marked], ...]. The letters are
- * lined up by their longest common subsequence (case does not count, accents do), so one wrong letter marks one letter and a
- * missing letter marks the letter he left out. Nothing typed marks nothing.
+ * lined up by their longest common subsequence (case does not count, accents do), so one wrong letter marks one letter, a
+ * missing letter marks the letter he left out, and a letter too many marks the letter of the form beside it. Nothing typed
+ * marks nothing.
  * @param {string} expected @param {string} typed @returns {[string, boolean][]} */
 export function markDiff(expected, typed) {
   const e = clean(expected), t = clean(typed);
@@ -76,11 +77,17 @@ export function markDiff(expected, typed) {
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   /** @type {[string, boolean][]} */ const runs = [];
   const put = (/** @type {string} */ c, /** @type {boolean} */ mk) => { const r = runs[runs.length - 1]; if (r && r[1] === mk) r[0] += c; else runs.push([c, mk]); };
-  let i = 0, j = 0;
+  // a letter he typed that the form does not have (brooden for broden) marks the letter of the form beside the place he put it
+  // (only when he did not also leave a letter out there: then it was a letter typed otherwise, and that one is marked)
+  const mark = new Array(n).fill(false), isL = (/** @type {string} */ c) => /\p{L}/u.test(c);
+  const near = (/** @type {number} */ k) => { const at = k > 0 && a[k - 1] !== ' ' ? k - 1 : k; if (at < n && a[at] !== ' ') mark[at] = true; };
+  let i = 0, j = 0, extra = -1;   // extra: a letter too many is waiting, beside form letter i
   while (i < n) {
-    if (j < m && A[i] === B[j]) { put(a[i], false); i++; j++; }
-    else if (j < m && L[i][j + 1] >= L[i + 1][j]) j++;   // a letter he typed that the form does not have: skip it
-    else { put(a[i], a[i] !== ' '); i++; }   // a letter of the form he did not type (or typed otherwise): marked
+    if (j < m && A[i] === B[j]) { if (extra >= 0) near(extra); extra = -1; i++; j++; }
+    else if (j < m && L[i][j + 1] >= L[i + 1][j]) { if (isL(b[j])) extra = i; j++; }
+    else { extra = -1; mark[i] = a[i] !== ' '; i++; }
   }
+  if (extra >= 0 || (j < m && b.slice(j).some(isL))) near(n);   // letters too many at the end
+  for (let k = 0; k < n; k++) put(a[k], mark[k]);
   return runs;
 }

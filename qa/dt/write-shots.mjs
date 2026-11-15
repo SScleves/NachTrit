@@ -47,12 +47,12 @@ async function prepare(pick) {
   NR.queue.unshift(itemToEntry(items[0], L.items, 3));
   return 'ok';
 }
-function rideTo(what) {   // step until the frame we want; returns what is on screen
+function rideTo([what, target]) {   // step until the frame we want; returns what is on screen
   const ok = () => {
     const g = NR.activeFork, el = document.querySelector('#card input.wgap');
-    if (what === 'field') return g && g.write && el && !el.disabled && g.legT > 0.6;
+    if (what === 'field') return g && g.write && el && !el.disabled && g.legT > 0.6 && (!target || g.fork.o[g.fork.a] === target);
     if (what === 'why') return NR.whyT > 0 && NR.whyT < 2.6;
-    if (what === 'toast') return +getComputedStyle(document.getElementById('toast')).opacity > 0.5 && /diff/.test(document.getElementById('toast').innerHTML);
+    if (what === 'toast') return +document.getElementById('toast').style.opacity > 0.5 && /diff/.test(document.getElementById('toast').innerHTML);
     return false;
   };
   for (let i = 0; i < 60 * 240; i++) {
@@ -61,6 +61,10 @@ function rideTo(what) {   // step until the frame we want; returns what is on sc
     NRstep(1, () => __vt.tick(1 / 60));
     const g = NR.activeFork;
     if (g && !g.write) { const p = g.posts.find(q => q.oi === g.fork.a); if (p) NR.lane = p.lane; }   // a steered fork: ride the right sign
+    const fe = document.querySelector('#card input.wgap');   // another written gap than the one we want a frame of: write it right
+    if (fe && !fe.disabled && fe.__fork && !fe.__fork.sent && (what !== 'field' || (target && fe.__fork.o[fe.__fork.a] !== target))) {
+      fe.value = fe.__fork.o[fe.__fork.a]; fe.dispatchEvent(new Event('input')); fe.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
     if (i % 12 === 0 && NR.mode === 'ride' && !NR.activeFork) {   // stay on the road: dodge, as the autopilot does
       const near = NR.objs.filter(o => !o.hit && o.d - NR.dist > 0 && o.d - NR.dist < 22 && (o.type === 'obstacle' || o.type === 'puddle'));
       if (near.some(o => o.lane === NR.lane)) NR.lane = [0, 1, 2].find(l => !near.some(o => o.lane === l)) ?? NR.lane;
@@ -95,7 +99,8 @@ for (const jn of jobs) for (const sn of sizes) {
   for (let t = 0; t < 120000; t += 250) { if (await page.evaluate(() => !!(window.NR && window.NRstep && [...document.images].some(i => i.style.zIndex === '1'))).catch(() => false)) break; await page.waitForTimeout(250); }
   await page.evaluate(lv => { document.querySelectorAll('img').forEach(i => { if (i.style.zIndex === '1') i.remove(); }); NR.__level = lv; }, J.level);
   const prep = await page.evaluate(prepare, J.pick);
-  let state = prep === 'ok' ? await page.evaluate(rideTo, 'field') : prep;
+  const target = /^(spell|dehet)$/.test(J.pick) ? '' : J.pick;
+  let state = prep === 'ok' ? await page.evaluate(rideTo, ['field', target]) : prep;
   // tap the field on a phone, then type what the job asks, letter by letter, through the keyboard
   const answer = await page.evaluate(kind => {
     const f = document.querySelector('#card input.wgap').__fork, right = f.o[f.a];
@@ -104,7 +109,7 @@ for (const jn of jobs) for (const sn of sizes) {
   if (state === 'ok') {
     if (Z.touch) await page.tap('#card input.wgap'); else await page.focus('#card input.wgap');
     await page.keyboard.type(answer, { delay: 20 });
-    if (J.at !== 'typed') { await page.keyboard.press('Enter'); state = await page.evaluate(rideTo, J.at); }
+    if (J.at !== 'typed') { await page.keyboard.press('Enter'); state = await page.evaluate(rideTo, [J.at, '']); }
   }
   await page.evaluate(() => { const g = NR.objs.find(o => o.type === 'gate' && o.gate.write); NR.__wv = ''; for (const o of NR.objs) if (o.gate && o.gate.fork.wv) NR.__wv = o.gate.fork.wv.verdict; });
   const info = await page.evaluate(frame);
