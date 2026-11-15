@@ -1,4 +1,4 @@
-# Status: what is live, what is pending (15 November 2026)
+# Status: what is live, what is pending (15 November 2026, updated for phase 8)
 
 Play: https://sscleves.github.io/NachTrit/ (hard-refresh once after a release; the version number is
 in index.html as NR_VERSION). Santi is testing this week; the live site is frozen after the
@@ -40,6 +40,20 @@ The combined branch `dt/all` is merged into `main` and live.
   with about half a lamp; ignoring wisps dies from town 2 on, level 11 mostly survives), fork signs sit above
   the rider's head, ground mist costs 17 fewer draw calls. GPU run of 1, 12, 58, 75, 123 with 0 errors at
   59-60 fps; all 14 intro shots checked.
+
+## On branch `dt/release`, waiting for the GPU check, the merge and Santi's own check (NR_VERSION 49)
+
+Phase 8 (`reports/dt-release.md`). After Santi's check on his Chrome and phone: merge and tag `v1.0`.
+- The phone: the top row (lamp, wallet, Home, streak, sound) fits from 320 to 430 px without overlap; the toast clears the bag;
+  the bag moves up when the keyboard is out. The duck folds him flat and the camera dips with him. A slow GPU loses pixel ratio
+  before it loses the bloom. A home-screen manifest and an icon drawn in code.
+- A loading line on first open; Start waits for the models (8 s at most).
+- Night sounds, synthesised: wind, water, a church bell per town, the freewheel; under every Dutch line they drop by 12 dB more.
+  Off in How to play (`save.settings.ambience`).
+- How to play on the map: keys or swipes, the task labels in colour, the lamp, the word book, the shop, the bag, sound settings.
+- The word book shows how often a word was written right. README.md and LEVELS.md rewritten.
+- The old save keys are no longer written (still read). 180 unused voice files removed; `voice:check` exits 0.
+- Seeded rides of 1 and 75 identical to main; 215 unit tests; 0 failed checks on the GPU at 320, 375, 390, 430 and 1280.
 
 ## On branch `dt/moves`, waiting for the GPU check and merge (NR_VERSION 48)
 
