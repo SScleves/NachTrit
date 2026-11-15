@@ -29,6 +29,7 @@ import { chime, initAudio } from './audio.js?v=44';
 import { speak, speakSeq } from './speech.js?v=44';
 import { G } from './signs.js?v=44';
 import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=44';
+import { endingDue, playEnding } from './ending.js?v=44';
 import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=44';
 import { handed, openPractice, paidLine, payFare, settleRide, whyLine } from './main.js?v=44';   // later modules, through the hub
 
@@ -146,8 +147,13 @@ function showSummary(won) {
     + (S.due.length ? `<div>From earlier rides: ${S.due.length} back for review, ${S.due.filter(d => d.result === 'right').length} right on the first try.</div>` : '');
   $('practice').style.display = L && S.missList.length ? '' : 'none';   // misses: a practice ride of the weakest items
   $('summary').style.display = 'flex';
+  return stars;
 }
-function levelDone() { S.mode = 'dying'; S.dieT = 10; showSummary(true); }
+// the last Amsterdam level delivered for the first time: the ending plays before the end card (src/ending.js), then the card comes back
+function levelDone() {
+  S.mode = 'dying'; S.dieT = 10; const stars = showSummary(true);
+  if (endingDue(L, stars)) playEnding(() => { S.mode = 'dead'; $('summary').style.display = 'flex'; });
+}
 $('go').onclick = () => { initAudio(); if (!introSeen) { setIntroSeen(true); $('start').style.display = 'none'; showIntro(openMap); } else openMap(); };
 $('replay').onclick = () => { $('start').style.display = 'none'; showIntro(openMap, null, true); }; $('tomap').onclick = openMap; $('endless').onclick = () => start(null);
 $('m_go').onclick = () => { const lv = pendingLevel; $('mission').style.display = 'none'; showLevelIntro(lv, () => start(lv)); }; $('m_back').onclick = openMap;

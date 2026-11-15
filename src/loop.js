@@ -29,6 +29,7 @@ import { speak, speakSeq } from './speech.js?v=44';
 import { goKnown, TOUCH } from './input.js?v=44';
 import { setIntroSeen, showIntro, startArt } from './intro.js?v=44';
 import { cineBegin, cineTick, setCineFrozen } from './cine.js?v=44';
+import { endingDebug } from './ending.js?v=44';
 import { openMap, openTown, towns } from './map.js?v=44';
 import { die, lampHinted, levelDone, passStop, resolveFork, restartFromStop, setLampHinted, showSummary, start } from './flow.js?v=44';
 import { levelOf } from './book.js?v=44';
@@ -99,7 +100,7 @@ function update(dt) {
   S.speedNorm = MAXS > BASE ? (S.speed - BASE) / (MAXS - BASE) : 0;
 
   // lane movement + lean
-  const tx = LANE_X[S.lane]; const dx = tx - S.x;
+  const tx = S.cineX != null ? S.cineX : LANE_X[S.lane]; const dx = tx - S.x;   // cineX: a shot has put him off the road (W.place)
   S.x += dx * Math.min(1, dt * 9);
   S.lean = lerp(S.lean, clamp(dx * 0.6, -1, 1), dt * 8);
   bike.position.x = S.x; bike.rotation.z = -S.lean * 0.4; bike.rotation.y = -S.lean * 0.15; bike.rotation.x = Math.atan(S.grade) * 0.85;
@@ -326,7 +327,7 @@ function loop() {
   if (!startArt.live) render();   // under the live start painting the 3D scene cannot be seen
 }
 const q = new URLSearchParams(location.search);
-if (q.has('shot') || q.has('cine') || q.has('level')) await Promise.race([modelsReady, new Promise(r => setTimeout(r, 8000))]);   // a held frame shows the models, not the stand-ins
+if (q.has('shot') || q.has('cine') || q.has('level') || q.has('ending')) await Promise.race([modelsReady, new Promise(r => setTimeout(r, 8000))]);   // a held frame shows the models, not the stand-ins
 if (q.has('map')) { setIntroSeen(true); openMap(); if (q.get('map') !== '1') { const t = towns().find(x => x.id === q.get('map')); if (t) openTown(t); } }
 // ?cine=N plays the full intro from panel N (shots where they exist); ?cine=N&t=S stages shot N, steps it to S seconds and holds that frame
 if (q.has('cine')) {
@@ -339,6 +340,8 @@ if (q.has('cine')) {
     if (cineBegin(n)) { const T = parseFloat(q.get('t')) || 0; for (let i = 0; i < Math.round(T * 60); i++) cineTick(1 / 60); setCineFrozen(true); }
   }
 }
+// ?ending=N plays the Amsterdam ending from panel N; ?ending=N&t=S holds panel N's shot at S seconds (src/ending.js)
+if (q.has('ending')) { setIntroSeen(true); startArt.off(); endingDebug(q.get('ending'), q.get('t')); }
 if (q.has('shot')) {
   start(q.has('level') ? levelOf(q.get('level')) : null);   // by id (the content bundles append levels out of order), or practice, trophy-<town>
   if (q.has('hillphase')) setHillPhase(parseFloat(q.get('hillphase')) || 0);   // hill towns: where on the waves the ride starts, to look at a crest or a dip

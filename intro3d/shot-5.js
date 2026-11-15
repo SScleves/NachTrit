@@ -21,6 +21,11 @@
   const eyeA = (t, on) => { const k = t - on; return k < 0 || (k > 0.1 && k < 0.17) ? 0 : Math.min(1, k / 0.08); };   // on, a blink, on
   const pulse = (t, at, k) => (t >= at ? Math.exp(-(t - at) * k) : 0);
   let st = null;
+  // the Amsterdam ending (ending3d/) stages this bridge again through window.NRSET.bridge(o), at dawn and without the occasion
+  // (no banner, no confetti, no eyes, no flash): o.mode 'dawn' (him away; the people on the bridge stand straight and look at the
+  // water, a knot of tourists on the crown stays bent over its phones; the eye backs away over the water as in beat 2), or
+  // 'tourist' (he has stopped on the crown and the tourist turns to him). The intro's shot is make({})
+  let O = {};
 
   // the bridge body: one extruded profile, the arch cut out of it, then coping, railings, bulbs and their halos
   function bridge(W, k, z0, brick, bulbM, haloM, lights, dense) {
@@ -52,8 +57,9 @@
 
   function build(W) {
     const T = W.THREE, rnd = seq(7);
-    W.stage({ town: 'amsterdam', theme: 'gracht', rider: false, fog: 1.15 });
+    W.stage({ town: 'amsterdam', theme: 'gracht', rider: O.mode === 'tourist', fog: O.mode ? 0.9 : 1.15 });
     W.speed(0);
+    if (O.mode && W.dawn) W.dawn();
     st = { geos: [], mats: [], props: [], dead: [], eyes: [], lights: [], trees: [], hidden: [], v: new T.Vector3(), v2: new T.Vector3() };
     // the theme's canal side is cleared for this set, and the walkers too; the nearest band of the game's ground mist stands
     // upright and cuts a hard line where it meets the water, so this shot lays its own on the canal. All of it comes back in dispose.
@@ -93,6 +99,7 @@
       lights.push({ p: new T.Vector3(FQ - 0.2, wn.y, wn.z), w: 0.6, I: 0.55, s: 0.032, c: [1, 0.6, 0.26] });
       if (wn.r >= 1 && wn.z < ZB - 7 && wn.z > ZB - 48 && rnd() < 0.55) watchers.push(wn);
     }
+    if (O.mode) watchers.length = 0;   // the ending: nobody watches from the windows
     watchers.forEach((wn, i) => {
       W.kadd(rk, sil, W.PM.winAtlas, FQ - 0.03, wn.y - 0.74, wn.z, 0, -Math.PI / 2, 0, 1, 1, 1);
       st.eyes.push({ a: new T.Vector3(FQ - 0.06, wn.y - 0.05, wn.z - 0.055), b: new T.Vector3(FQ - 0.06, wn.y - 0.05, wn.z + 0.055), k: 1, on: 4.3 + i * 0.24 });
@@ -116,6 +123,27 @@
     for (const z of [ZB + 12, ZB - 9, ZB - 31, ZB - 56]) lantern(7.25, 0.05, z, true);
     for (const z of [ZB + 9, ZB - 12, ZB - 33, ZB - 58]) lantern(31.9, 0.06, z, true, Math.PI);
 
+    if (!O.mode) occasion(W, add);
+    // ---- the millionth tourist: a pale soul in a teal coat, a cream bucket hat, the phone up for the selfie
+    const tour = W.ghostFigure(false, 'phone', false, 5); tour.scale.setScalar(0.9);
+    const hk = W.kit(); W.kadd(hk, W.KG.cyl, W.PK.linen, 0, 2.22, 0.01, 0, 0, 0, 0.38, 0.18, 0.38); W.kadd(hk, W.KG.cyl, W.PK.linen, 0, 2.13, 0.01, 0, 0, 0, 0.62, 0.035, 0.62); W.kbuild(hk, tour);
+    const aura = own(W.GlowMat(W.glowTex, 0x8fb0e0, 0.28, true)); tour.traverse(m => { if (m.isSprite) { m.material = aura; m.scale.set(1.6, 2.6, 1); } });
+    add(tour, TX, YC, TZ, O.mode === 'tourist' ? Math.PI / 2 : -0.22); st.tour = tour;   // turned a little toward his phone, or to him
+    if (O.mode === 'tourist') {   // the only question anyone asks him in English, and his answer
+      W.face('deadpan');
+      W.say('Sorry, do you speak English?', tour, { from: 0.5, to: 3.4, dy: 2.35 });
+      W.say('Een beetje.', W.bike, { from: 3.7, to: 99, dy: 2.45 });
+    }
+    if (!O.mode) {
+      st.flashM = own(W.GlowMat(W.glowTex, 0xffffff, 0, true)); st.flashS = new T.Sprite(st.flashM); add(st.flashS, 0, -50, 0);
+      W.say('It sounds like a drunk German.', tour, { from: 1.1, to: 3.8, dy: 2.2 });
+    }
+    locals(W, add, rnd);
+    if (O.mode) tourists(W, add, own);
+    world(W, add, rnd);
+  }
+  function occasion(W, add) {
+    const T = W.THREE, own = m => (st.mats.push(m), m);
     // ---- the banner for the occasion on two flag poles, high enough to leave room for his words, and bunting down to the bridge's feet
     const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 200; const g = bc.getContext('2d');
     g.fillStyle = '#8e2b26'; g.fillRect(0, 0, 1024, 46); g.fillStyle = '#ddd6c6'; g.fillRect(0, 46, 1024, 108); g.fillStyle = '#26396a'; g.fillRect(0, 154, 1024, 46);
@@ -141,15 +169,20 @@
     };
     string(XC - 2.42, YC + 4.68, 8.7, deckY(8.7) + 3.95, ZB + 1.8, 0.6); string(XC + 2.42, YC + 4.68, 30.3, deckY(30.3) + 3.95, ZB + 1.8, 0.6);
     add(W.kbuild(fk, new T.Group()), 0, 0, 0); tri.dispose();
-
-    // ---- the millionth tourist: a pale soul in a teal coat, a cream bucket hat, the phone up for the selfie
-    const tour = W.ghostFigure(false, 'phone', false, 5); tour.scale.setScalar(0.9);
-    const hk = W.kit(); W.kadd(hk, W.KG.cyl, W.PK.linen, 0, 2.22, 0.01, 0, 0, 0, 0.38, 0.18, 0.38); W.kadd(hk, W.KG.cyl, W.PK.linen, 0, 2.13, 0.01, 0, 0, 0, 0.62, 0.035, 0.62); W.kbuild(hk, tour);
-    const aura = own(W.GlowMat(W.glowTex, 0x8fb0e0, 0.28, true)); tour.traverse(m => { if (m.isSprite) { m.material = aura; m.scale.set(1.6, 2.6, 1); } });
-    add(tour, TX, YC, TZ, -0.22); st.tour = tour;   // turned a little toward his phone
-    st.flashM = own(W.GlowMat(W.glowTex, 0xffffff, 0, true)); st.flashS = new T.Sprite(st.flashM); add(st.flashS, 0, -50, 0);
-    W.say('It sounds like a drunk German.', tour, { from: 1.1, to: 3.8, dy: 2.2 });
-
+  }
+  // the ending's tourists: three bent over their phones on the crown round the millionth one, screens lit, exactly as they were
+  function tourists(W, add, own) {
+    const T = W.THREE, lit = own(new T.MeshBasicMaterial({ color: 0x9fe8ff })), glow = own(W.GlowMat(W.glowTex, 0x8fe4ff, 0.5, true));
+    const spots = O.mode === 'tourist' ? [[XC + 1.5, ZB + 0.9, 2.6], [XC + 2.2, ZB - 0.2, 2.0], [XC + 1.0, ZB - 0.7, 0.9]] : [[XC - 0.9, ZB + 0.5, -2.2], [XC + 1.25, ZB + 0.35, 2.1], [XC + 0.3, ZB - 0.8, 0.2]];
+    for (const [x, z, yaw] of spots) {
+      const d = W.zombie('phone'); d.rotation.order = 'YXZ'; d.rotation.set(-0.3, yaw, 0);
+      d.traverse(m => { if (m.isMesh && m.material === W.PK.phone) m.material = lit; if (m.isMesh && m.material === W.PM.eyeGlow) m.visible = false; if (m.isSprite && m.material.map === W.glowTex) m.visible = false; });
+      const sp = new T.Sprite(glow); sp.position.set(0.27, 0.78, -0.72); sp.scale.set(0.7, 0.7, 1); d.add(sp);
+      add(d, x, deckY(x), z);
+    }
+  }
+  function locals(W, add, rnd) {
+    const T = W.THREE;
     // ---- the locals: on the bridge with their backs to us, and on the far quay looking at the water
     const dead = (x, y, z, v, s, yaw0, at) => {
       const d = W.zombie(v); d.rotation.order = 'YXZ'; d.rotation.set(0, yaw0, 0); d.scale.setScalar(s);
@@ -162,10 +195,14 @@
     for (const [x, z, v, s, at] of [[XC - 1.5, ZB - 1.05, 'bonnet', 1.06, 2.3], [XC + 1.65, ZB - 0.95, 'hat', 1.1, 2.75], [XC - 4.4, ZB - 0.75, 'plain', 1.05, 3.2], [XC + 4.5, ZB - 0.6, 'scarf', 1.04, 3.5]]) dead(x, deckY(x), z, v, s, 0, at);
     for (const [x, z, v, s, at] of [[XC - 7.6, ZB - 1.0, 'hat', 1.05, 3.9], [XC + 7.5, ZB - 0.9, 'bonnet', 1.04, 4.3], [XC + 10.7, ZB - 0.8, 'plain', 1.02, 4.85], [XC - 10.4, ZB - 0.9, 'scarf', 1.03, 5.2]]) dead(x, deckY(x), z, v, s, 0, at);
     for (const [x, z, v, at] of [[32.2, ZB - 7.5, 'bonnet', 4.25], [32.4, ZB - 16, 'hat', 4.8], [32.0, ZB - 27, 'plain', 5.1]]) dead(x, 0.06, z, v, 1.05, Math.PI / 2, at);
+    if (O.mode) { st.eyes.length = 0; return; }   // the ending: people again, nobody's eyes in the dark
     // under the arch, in the dark over the water: nothing but eyes, opening one pair at a time and bobbing a little
     [[XC - 2.8, 0.62, ZB + 0.9, 3.55], [XC + 1.0, 0.9, ZB + 0.2, 3.85], [XC + 3.2, 0.48, ZB + 1.2, 4.15], [XC - 0.9, 0.36, ZB + 1.5, 4.45], [XC + 2.1, 1.1, ZB - 0.6, 5.0]].forEach(([x, y, z, on], i) => {
       st.eyes.push({ a: new T.Vector3(x - 0.06, y, z), b: new T.Vector3(x + 0.06, y, z), k: 1, on, bob: i + 1 });
     });
+  }
+  function world(W, add, rnd) {
+    const T = W.THREE, own = m => (st.mats.push(m), m), lights = st.lights;
 
     // ---- boats along the quays, trees on the far quay
     for (const [x, z] of [[9.5, ZB + 8.5], [9.6, ZB - 13], [29.4, ZB - 19]]) add(W.boat(), x, 0.6, z, 0);
@@ -207,6 +244,7 @@
     const eyeM = own(W.GlowMat(W.glowTex, 0xffffff, 1, false, { vertexColors: true, side: T.DoubleSide }));
     const eyes = new T.Mesh(egeo, eyeM); eyes.frustumCulled = false; eyes.renderOrder = 6; add(eyes, 0, 0, 0); st.eye = { pos: epos, col: ecol, geo: egeo };
 
+    if (O.mode) { st.lamp = null; camera(W, 0, 0); st.band = null; return; }   // the ending: no confetti, and the lamp stays his
     // ---- confetti, still coming down round the banner
     const NC = 72, cpos = new Float32Array(NC * 12), ccol = new Float32Array(NC * 12), cidx = [];
     for (let i = 0; i < NC; i++) { const a = i * 4; cidx.push(a, a + 1, a + 2, a, a + 2, a + 3); }
@@ -227,7 +265,12 @@
   function camera(W, t, dt) {
     const L = W.lerp;
     let px, py, pz, lx, ly, lz, fov;
-    if (t < CUT) { const k = W.smooth(t / CUT); px = L(18.75, 18.85, k); py = L(2.05, 2.1, k); pz = L(ZB + 16.6, ZB + 15.6, k); lx = TX; ly = YC + 2.05; lz = ZB + 1; fov = 37; }
+    if (O.mode === 'dawn') t = CUT + t * 0.62;   // the ending opens on beat 2, backing away over the water, slower
+    if (O.mode === 'tourist') {   // from the water, level with the crown: the two of them side on, the bridge's bulbs over them
+      const k = W.smooth(W.clamp(t / 7, 0, 1));
+      px = L(TX - 0.4, TX - 0.7, k); py = L(YC + 1.2, YC + 1.3, k); pz = L(ZB + 8.2, ZB + 6.6, k); lx = TX - 0.75; ly = YC + 1.35; lz = ZB; fov = 40;
+    }
+    else if (t < CUT) { const k = W.smooth(t / CUT); px = L(18.75, 18.85, k); py = L(2.05, 2.1, k); pz = L(ZB + 16.6, ZB + 15.6, k); lx = TX; ly = YC + 2.05; lz = ZB + 1; fov = 37; }
     else {
       const k = W.smooth(W.clamp((t - CUT) / (END - CUT), 0, 1)), s = Math.max(0, t - END), e = s * s / (s + 1);
       px = L(18.85, 18.3, k) - 0.04 * e; py = L(2.1, 1.7, k) + 0.02 * e; pz = L(ZB + 15.6, ZB + 19.5, k) + 0.12 * e;
@@ -246,6 +289,7 @@
     for (const o of st.hidden) o.visible = false;   // a walker that wanders out behind the eye is sent ahead and shown again
     camera(W, t, dt);
     const cam = W.camera.position, v = st.v;
+    if (O.mode) return ending(W, t, dt);
     if (t >= FLASH && t - dt < FLASH) W.flash();
     const f = Math.max(pulse(t, FLASH, 9), 0.6 * pulse(t, FLASH2, 10));
     // the game's lamp light is his phone: its screen lights his face, and the flash fires from it over him, the locals and the banner
@@ -323,10 +367,22 @@
     K.geo.attributes.position.needsUpdate = true; K.geo.attributes.color.needsUpdate = true;
   }
 
+  // the ending: the people sway a little where they stand; he stands on the crown facing the tourist; the water and the mist live
+  function ending(W, t, dt) {
+    const cam = W.camera.position;
+    for (const D of st.dead) { D.d.rotation.y = D.yaw0; D.d.rotation.x = 0; D.d.rotation.z = Math.sin(t * D.sway + D.ph) * 0.02; }
+    for (const tr of st.trees) tr.rotation.y = Math.atan2(cam.x - tr.position.x, cam.z - tr.position.z);
+    st.mist.forEach((pl, i) => { pl.position.y = i ? 0.6 : 0.26; pl.material.opacity = i ? 0.06 : 0.08; pl.material.map.offset.x = (i * 0.37 + t * (i ? 0.006 : 0.004)) % 1; });
+    if (O.mode === 'tourist') {
+      const x = TX - 1.45; W.rider.obj.position.set(x, deckY(x), TZ); W.rider.obj.rotation.set(0, -Math.PI / 2, 0);
+      st.tour.rotation.z = Math.sin(t * 1.1) * 0.02;
+    }
+    water(W, t);
+  }
   function dispose(W) {
     if (!st) return;
     for (const o of st.hidden) o.visible = true;
-    const L = st.lamp; W.lampLight.position.copy(L.pos); W.lampLight.target.position.copy(L.tgt); W.lampLight.angle = L.angle; W.lampLight.distance = L.distance; W.lampLight.penumbra = L.penumbra;
+    const L = st.lamp; if (L) { W.lampLight.position.copy(L.pos); W.lampLight.target.position.copy(L.tgt); W.lampLight.angle = L.angle; W.lampLight.distance = L.distance; W.lampLight.penumbra = L.penumbra; }
     const shared = new Set(Object.values(W.PG));
     for (const o of st.props) o.traverse(m => { if (m.geometry && m.geometry.userData.kit && !shared.has(m.geometry)) m.geometry.dispose(); });
     for (const g of st.geos) g.dispose();
@@ -334,5 +390,7 @@
     st = null;
   }
 
-  C[4] = { hold: 7.5, build, update, dispose };
+  function make(o) { return { hold: o.hold || 7.5, dogs: !!o.dogs, build(W) { O = o; build(W); }, update, dispose }; }
+  C[4] = make({});
+  (window.NRSET = window.NRSET || {}).bridge = make;
 })();

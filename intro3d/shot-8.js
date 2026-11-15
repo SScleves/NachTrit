@@ -19,6 +19,11 @@
   const SKIN = ['#e6bd98', '#c99572', '#8f5e3e', '#f2d0b2'];
   const FACE = { chat: 0, talk: 1, beam: 2, look: 3 };
   let st = null;
+  // the Amsterdam ending (ending3d/) stages this terrace again through window.NRSET.cafe(o): o.town and o.fog for the set,
+  // o.face his face at the start, o.says the bubbles ([text, 'him' | 'A' | 'B' | 'C', from, to]), o.calm (nobody beams, raises a
+  // glass or waves: they look), o.waiter (the one standing is the waiter: no glass, dark coat), o.tallB (the woman at the near
+  // table, this much taller), o.turnAt (when the window turns to him). The intro's shot is make({})
+  let O = {};
 
   function rng(a) { return () => { let t = a += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
@@ -165,9 +170,9 @@
   // ---- the set
   function build(W) {
     const THREE = W.THREE;
-    W.stage({ town: 'alblasserdam', theme: 'street', fog: 0.85 });   // a canal town: the street runs along the water, as in concept D
+    W.stage({ town: O.town || 'alblasserdam', theme: 'street', fog: O.fog || 0.85 });   // a canal town: the street runs along the water, as in concept D
     W.speed(0);
-    W.face('smug');
+    W.face(O.face || 'smug');
     W.beam.visible = false;   // he has stopped: his lamp still burns, but its cone in the haze would cut across the café
     // the café takes over the row of houses nearest the middle: same place, same line, so the street runs on unbroken
     let row0 = null;
@@ -278,8 +283,8 @@
     const seatY = s => 0.52 - 0.92 * s;
     const mk = (o, p, yaw) => { const P = person(W, o); P.g.position.set(p.x, o.seated ? seatY(o.scale || 0.92) : 0, p.z); P.g.rotation.y = yaw; row.add(P.g); P.home = yaw; P.toHim = yawTo(p, him); return P; };
     st.A = mk({ seated: true, coat: 1, tone: 3, hair: 0x6a4a2a, scale: 0.9, glass: true }, A, yawTo(A, B));
-    st.B = mk({ seated: true, coat: 5, tone: 1, hair: 0x1a1412, scale: 0.9 }, B, yawTo(B, A));
-    st.C = mk({ coat: 2, tone: 0, hair: 0x8a5a2a, scale: 0.9, glass: true, warm: 0x6a3410 }, Cs, yawTo(Cs, him));
+    st.B = mk({ seated: !O.tallB, coat: 5, tone: 1, hair: 0x1a1412, scale: 0.9 * (O.tallB || 1) }, B, yawTo(B, A));   // tallB: she has just stood up
+    st.C = mk(O.waiter ? { coat: 0, tone: 2, hair: 0x1a1412, scale: 0.9, warm: 0x3a1c0a } : { coat: 2, tone: 0, hair: 0x8a5a2a, scale: 0.9, glass: true, warm: 0x6a3410 }, Cs, yawTo(Cs, him));
     st.friends = [st.A, st.B, st.C];
     // the regulars in the window: one with her back to the street, a pair deep in talk and one listening; they turn to him in turn
     const IX = -2.5, inZ = deg => W.clamp(zAt(deg, IX), BZ0 + 0.4, BZ1 - 0.4);
@@ -300,15 +305,19 @@
     st.rim = W.add(new THREE.Sprite(glow(0xffa04a, 0.3)), -1.2, 1.45, zh + 0.65); st.rim.scale.set(2.4, 3.2, 1);
     st.props.push(W.add(W.lamppost(), -4.75, 0, RZ + 7.2, Math.PI));
 
-    W.say('Hoi.', W.bike, { from: 0.3, to: 2.5, dy: 2.45 });
-    W.say('Oh, English is fine.', st.C.g, { from: 2.65, to: 7.0, dy: 2.32 });
+    if (O.says) for (const [text, who, from, to, dy] of O.says) W.say(text, who === 'him' ? W.bike : st[who].g, { from, to, dy: dy || (who === 'him' ? 2.45 : 2.32) });
+    else {
+      W.say('Hoi.', W.bike, { from: 0.3, to: 2.5, dy: 2.45 });
+      W.say('Oh, English is fine.', st.C.g, { from: 2.65, to: 7.0, dy: 2.32 });
+    }
   }
 
-  C[7] = {
-    hold: 9,
+  function make(o) { return {
+    actor(n) { return st && (n === 'row' ? st.row : st[n] && st[n].g); },   // for the ending: where A, B, C (and the row) stand
+    hold: o.hold || 9,
     dogs: true,   // they run beside him into the square (cineBegin shows them only for a shot that says so)
     build(W) {
-      st = { mats: [], tex: [], geo: [], hidden: [], candles: [], streaks: [], props: [] };
+      O = o; st = { mats: [], tex: [], geo: [], hidden: [], candles: [], streaks: [], props: [] };
       const rand0 = Math.random; Math.random = rng(SEED);   // the same square, café and faces every time the shot is built
       try { build(W); } finally { Math.random = rand0; }
       this.update(W, 0, 0);
@@ -323,26 +332,27 @@
       W.rider.head.rotation.y = W.lerp(-0.42, -0.98, look) + Math.sin(t * 1.4) * 0.04 * (1 - look);
       // his friends: two in talk who look up at his "Hoi.", one already on her feet; then the answer and the beaming
       const { A, B, C: Cf } = st;
+      const BEAM = O.calm ? FACE.look : FACE.beam, tA = O.turnAt || 2.8;   // calm: nobody beams; they look
       const notice = ease(W, t, 0.95, 0.5);
       A.g.rotation.y = turnTo(A.home, A.toHim, notice) + Math.sin(t * 1.1) * 0.05;
       B.g.rotation.y = turnTo(B.home, B.toHim, ease(W, t, 1.15, 0.5)) + Math.sin(t * 0.9 + 1) * 0.05;
       Cf.g.rotation.y = Cf.home + Math.sin(t * 0.8 + 2) * 0.04;
-      setFace(A, t < 0.95 ? (Math.floor(t * 7) % 2 ? FACE.talk : FACE.chat) : t < 2.85 ? FACE.look : FACE.beam);
-      setFace(B, t < 1.15 ? FACE.chat : t < 2.95 ? FACE.look : FACE.beam);
-      setFace(Cf, t < 2.65 ? FACE.look : t < 3.55 ? (Math.floor(t * 8) % 2 ? FACE.talk : FACE.chat) : FACE.beam);
+      setFace(A, t < 0.95 ? (Math.floor(t * 7) % 2 ? FACE.talk : FACE.chat) : t < 2.85 ? FACE.look : BEAM);
+      setFace(B, t < 1.15 ? FACE.chat : t < 2.95 ? FACE.look : BEAM);
+      setFace(Cf, t < 2.65 ? FACE.look : t < 3.55 ? (Math.floor(t * 8) % 2 ? FACE.talk : FACE.chat) : BEAM);
       // her arm: the beer held low, an easy open gesture with the answer, then the glass goes up
       const ges = ease(W, t, 2.65, 0.35) * (1 - ease(W, t, 4.0, 0.5)), toast = ease(W, t, 4.2, 0.6);
-      if (Cf.arm) Cf.arm.rotation.set(W.lerp(W.lerp(-0.35, -1.15, ges), -2.25, toast), 0, W.lerp(W.lerp(0.1, 0.45, ges), 0.2, toast));
-      if (A.arm) { const up = ease(W, t, 3.3, 0.6); A.arm.rotation.set(W.lerp(-0.5, -2.2, up), 0, W.lerp(0.1, 0.25, up)); }
+      if (Cf.arm) Cf.arm.rotation.set(W.lerp(W.lerp(-0.35, -1.15, ges), O.calm ? -0.35 : -2.25, toast), 0, W.lerp(W.lerp(0.1, 0.45, ges), 0.2, toast));
+      if (A.arm) { const up = O.calm ? 0 : ease(W, t, 3.3, 0.6); A.arm.rotation.set(W.lerp(-0.5, -2.2, up), 0, W.lerp(0.1, 0.25, up)); }
       // the window: the faces turn to him one after the other, beaming; one raises a glass, one waves
       st.inside.forEach((P, i) => {
-        const t0 = 2.8 + [0.15, 0.0, 0.3, 0.45][i], k = ease(W, t, t0, 0.45);
+        const t0 = tA + [0.15, 0.0, 0.3, 0.45][i], k = ease(W, t, t0, 0.45);
         P.g.rotation.y = turnTo(P.home, P.toHim, k) + Math.sin(t * (0.9 + i * 0.2) + i) * 0.06 * (1 - k);
-        setFace(P, k > 0.5 ? FACE.beam : (i % 2 === 0 && Math.floor(t * 6 + i) % 2) ? FACE.talk : FACE.chat);
-        if (P.arm && (i === 1 || i === 2)) { const up = ease(W, t, t0 + 0.5, 0.5); P.arm.rotation.set(W.lerp(-0.45, -2.1, up), 0, W.lerp(0.1, 0.2, up)); }
+        setFace(P, k > 0.5 ? BEAM : (i % 2 === 0 && Math.floor(t * 6 + i) % 2) ? FACE.talk : FACE.chat);
+        if (P.arm && (i === 1 || i === 2)) { const up = O.calm ? 0 : ease(W, t, t0 + 0.5, 0.5); P.arm.rotation.set(W.lerp(-0.45, -2.1, up), 0, W.lerp(0.1, 0.2, up)); }
         else if (P.arm && i === 0) P.arm.rotation.set(-0.4, 0, 0.1);
       });
-      const wv = st.inside[3]; if (wv && wv.arm) { const up = ease(W, t, 3.6, 0.4); wv.arm.rotation.set(-0.3 * up, 0, W.lerp(0.1, 2.5, up) + Math.sin(t * 9) * 0.25 * up); }
+      const wv = st.inside[3]; if (wv && wv.arm) { const up = O.calm ? 0 : ease(W, t, 3.6, 0.4); wv.arm.rotation.set(-0.3 * up, 0, W.lerp(0.1, 2.5, up) + Math.sin(t * 9) * 0.25 * up); }
       // candles
       st.candles.forEach((s, i) => { const f = 0.6 * (1 + 0.1 * Math.sin(t * 17 + i * 3) + 0.06 * Math.sin(t * 29 + i)); s.scale.set(f, f, 1); });
       // the eye: a slow creep while he tries, then a push in on him; afterwards it keeps drifting
@@ -370,5 +380,7 @@
       for (const t of st.tex) t.dispose();
       st = null;
     },
-  };
+  }; }
+  C[7] = make({});
+  (window.NRSET = window.NRSET || {}).cafe = make;
 })();

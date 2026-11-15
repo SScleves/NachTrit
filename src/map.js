@@ -7,7 +7,7 @@ import { PICTO, PICTO_ALIAS } from './houses.js?v=44';
 import { DISTRICT_NEED, progress, S, scores, UNLOCK_ALL } from './state.js?v=44';
 import { audioCtx, initAudio } from './audio.js?v=44';
 import { startArt } from './intro.js?v=44';
-import './cine.js?v=44';   // keeps the order the game's code runs in
+import { endingButton } from './ending.js?v=44';   // the link to watch the ending again (also keeps the order the game's code runs in)
 import { trophyLevel, warmUp } from './main.js?v=44';   // later modules, through the hub
 
 // ---------- the world map ----------
@@ -189,7 +189,7 @@ $('t_close').onclick = closeTown;
 function openMap() {
   startArt.off(); warmUp(); initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   for (const id of ['start', 'summary', 'mission']) $(id).style.display = 'none';
-  $('map').style.display = 'flex'; drawWorld(); closeTown();
+  $('map').style.display = 'flex'; drawWorld(); closeTown(); endingButton();
   S.mode = 'start';
 }
 let pendingLevel = null;
