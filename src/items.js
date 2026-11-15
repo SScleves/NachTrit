@@ -16,7 +16,7 @@
 export const ITEMS = [
   { id: 'stroop', nl: 'Een stroopwafel', icon: '🧇', k: 1.0, en: 'When the lamp would go out, he eats it: half a lamp back. Once a ride.' },
   { id: 'bell', nl: 'Een hardere bel', icon: '🔔', k: 0.6, en: 'The next dead one in your lane hears it and steps aside. No hit, no Tikkie.' },
-  { id: 'treats', nl: 'Hondensnoepjes', icon: '🦴', k: 0.8, en: 'For one ride the wisps drift toward the dogs: you also catch the ones in the lane beside you.' },
+  { id: 'treats', nl: 'Hondenkoekjes', icon: '🦴', k: 0.8, en: 'For one ride the wisps drift toward the dogs: you also catch the ones in the lane beside you.' },
   { id: 'crib', nl: 'Een spiekbriefje', icon: '📝', k: 0.5, en: 'Once a ride, at a fork: H (or tap the bag) shows the rule before you choose. That answer does not count as known.' },
   { id: 'tikkie', nl: 'Het Tikkie van één cent', icon: '📱', k: 8, once: true, flag: 'tikkie', en: 'The one-cent Tikkie from Alblasserdam, still open. Pay it.' },
 ];

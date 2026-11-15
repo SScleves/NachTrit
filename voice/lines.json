@@ -4899,6 +4899,10 @@
 {"id":"81f781b2c476","text":"Daar geef ik geen cent voor.","voice":"nl-NL-FennaNeural","kind":"refuse"},
 {"id":"34c70ec423a0","text":"Mijn oma sprak beter Nederlands, en die ligt al honderd jaar onder de grond.","voice":"nl-NL-FennaNeural","kind":"refuse"},
 {"id":"4e1e9ad7341a","text":"Je bent te laat.","voice":"nl-NL-MaartenNeural","kind":"fixed"},
+{"id":"c21e5bb20cc4","text":"Gelukkig had ik nog een stroopwafel.","voice":"nl-NL-MaartenNeural","kind":"fixed"},
+{"id":"7e73954b67d1","text":"Aan de kant.","voice":"nl-NL-MaartenNeural","kind":"fixed"},
+{"id":"fc0b7df11f3e","text":"De honden ruiken iets.","voice":"nl-NL-MaartenNeural","kind":"fixed"},
+{"id":"958b3e51c12a","text":"Betaald. Er gebeurde niets.","voice":"nl-NL-MaartenNeural","kind":"fixed"},
 {"id":"bb54f0b4bd05","text":"Terug bij de halte.","voice":"nl-NL-MaartenNeural","kind":"fixed"},
 {"id":"ab605af74d0d","text":"Nog steeds niet bevestigd.","voice":"nl-NL-MaartenNeural","kind":"fixed"}
 ]

@@ -7,7 +7,7 @@
     const g = NR.activeFork;
     if (g) { const p = g.posts.find(q => q.oi === g.fork.a); if (p) NR.lane = p.lane; return; }
     const near = NR.objs.filter(o => !o.hit && o.type && o.d - NR.dist > 0 && o.d - NR.dist < 26);
-    const bad = l => near.some(o => (o.type === 'obstacle' || o.type === 'puddle') && o.lane === l && o.d - NR.dist < 22);
+    const bad = l => !window.__noDodge && near.some(o => (o.type === 'obstacle' || o.type === 'puddle') && o.lane === l && o.d - NR.dist < 22);   // __noDodge: qa/ride.mjs --no-dodge
     if (bad(NR.lane)) {
       const free = [0, 1, 2].slice(0, window.__nl).filter(l => !bad(l));
       if (free.length) NR.lane = free.sort((a, b) => Math.abs(a - NR.lane) - Math.abs(b - NR.lane))[0];

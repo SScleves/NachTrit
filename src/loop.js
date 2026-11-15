@@ -33,6 +33,8 @@ import { openMap, openTown, towns } from './map.js?v=44';
 import { die, lampHinted, levelDone, passStop, resolveFork, restartFromStop, setLampHinted, showSummary, start } from './flow.js?v=44';
 import { levelOf } from './book.js?v=44';
 import { payTikkie } from './wallet.js?v=44';
+import { bellRings, TREATS, treatsPull, treatsReach } from './items.js?v=44';
+import { bagTick, ringBell, stepAside, treatsCaught, useStroop } from './shop.js?v=44';
 import './debug.js?v=44';   // keeps the order the game's code runs in
 
 let frameAcc = 0, frameN = 0, rideFrames = 0;
@@ -92,7 +94,7 @@ function update(dt) {
     S.lamp -= lampLoss(dt, readK, L, S.speed, nightDepth());
     S.lampMin = Math.min(S.lampMin, S.lamp);
     S.stumble = Math.max(0, S.stumble - dt * 1.5);
-    if (S.lamp <= 0) { S.lamp = 0; die(); return; }
+    if (S.lamp <= 0 && !useStroop()) { S.lamp = 0; die(); return; }   // a stroopwafel in the bag puts half a lamp back, once (src/shop.js)
     if (!lampHinted && L && S.lamp < 50 && toastT <= 0) { setLampHinted(true); setFlag('lamphint', 1); say('The lamp is going.', 'bad', 'Ride through the lights to fill it.', 3.6); }
     plan();
   }
@@ -176,6 +178,8 @@ function update(dt) {
       if (o.type === 'passenger') { o.mesh.position.y = 0.15 + Math.sin(S.t * 1.5 + o.d) * 0.08; o.mesh.rotation.y = Math.atan2(S.x - o.mesh.position.x, -z) + Math.PI; }
       if (o.zombie && !o.hit) o.mesh.rotation.z = Math.sin(S.t * (o.mesh.userData.lean || 1)) * 0.08;
       if (o.drift && !o.hit && riding) o.d += o.drift * dt;
+      if (o.aside && riding) stepAside(o, dt);   // the bell rang: he shuffles out of the lane
+      if (o.type === 'wisp' && !o.hit && riding && S.carry.treats && treatsReach(S.carry.treats, o.lane, S.lane) && z > -TREATS.pull) o.mesh.position.x += (S.x + bend(z) - o.mesh.position.x) * treatsPull(z);   // the dog treats: it drifts toward the dogs
       if (o.type === 'dropped') { const age = S.t - o.born; o.mesh.position.x = o.bx + bend(z) + Math.sign(o.bx) * age * 0.9; o.mesh.rotation.y = o.bx < 0 ? -Math.PI / 2 : Math.PI / 2; o.mesh.traverse(m => { if (m.material && m.material.transparent) m.material.opacity = Math.max(0, 0.6 - age * 0.2); }); }
       if (o.type === 'lookprop' && o.mesh.userData.marker) { const mk = o.mesh.userData.marker; mk.rotation.y += dt * 2; mk.position.y += Math.sin(S.t * 4) * dt * 0.6; if (mk.userData.world) { const inv = 1 / (o.mesh.scale.x || 1); const local = new THREE.Vector3(mk.userData.world.dx, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -o.mesh.rotation.y); mk.position.x = local.x * inv; mk.position.z = local.z * inv; } }
       if (hills) { if ((o.type === 'wisp' && !o.hit) || o.type === 'passenger') o.mesh.position.y += rise(z); else { if (o.y0 == null) o.y0 = o.mesh.position.y; o.mesh.position.y = o.y0 + rise(z); } }
@@ -187,8 +191,10 @@ function update(dt) {
     if (!riding) continue;
     // collisions at the bike
     const pz = o.pz === undefined ? z : o.pz; o.pz = z;
-    if (!o.hit && z > -0.9 && pz < 0.9 && o.lane === S.lane) {
-      if (o.type === 'wisp') { o.hit = true; o.mesh.visible = false; S.lamp = clamp(S.lamp + TUNE.wisp, 0, 100); S.speed = clamp(S.speed + 0.15, BASE, MAXS); chime(true); }
+    if (S.carry.bell === 1 && !o.hit && bellRings(S.carry.bell, !!o.zombie, o.lane, S.lane, z)) ringBell(o);   // the louder bell: the dead step aside once
+    const beside = o.type === 'wisp' && S.carry.treats && treatsReach(S.carry.treats, o.lane, S.lane);   // the dog treats reach the lane beside the bike
+    if (!o.hit && z > -0.9 && pz < 0.9 && (o.lane === S.lane || beside)) {
+      if (o.type === 'wisp') { o.hit = true; o.mesh.visible = false; S.lamp = clamp(S.lamp + TUNE.wisp, 0, 100); S.speed = clamp(S.speed + 0.15, BASE, MAXS); chime(true); if (beside) treatsCaught(); }
       else if (o.type === 'puddle') { o.hit = true; S.speed = clamp(S.speed - 2, BASE, MAXS); S.stumble = 0.6; }
       else if (o.type === 'obstacle') {
         o.hit = true; S.stumble = 1; flash('#000', 0.6); thump(0.8);
@@ -300,6 +306,7 @@ function update(dt) {
   }
   if (S.fxT > 0) { S.fxT -= dt; if (S.fxT <= 0) { $('walletfx').textContent = ''; $('walletfx').className = ''; } }
   if (toastT > 0) { setToastT(toastT - dt); if (toastT <= 0) toast.style.opacity = 0; }
+  bagTick();   // the bag pill: the crib note lights up at a fork that has one
 }
 
 // a dawn ride's card (phase 5 item 2): the town's rumour, resolved as far as it ever will be. It stays up until the first fork's card

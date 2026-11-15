@@ -15,7 +15,7 @@ let cardSeq = 0;
 function showCard(who, en, nlHtml, fareHtml, task) {
   cardSeq++;
   card.querySelector('.who').textContent = who; card.querySelector('.en').textContent = en; card.querySelector('.nl').innerHTML = nlHtml; card.querySelector('.fare').innerHTML = fareHtml || ''; card.style.opacity = 1;
-  card.classList.remove('wrong'); card.querySelector('.whyline').textContent = '';
+  card.classList.remove('wrong', 'crib'); card.querySelector('.whyline').textContent = '';
   cardTask(task); card.querySelector('.gohint').textContent = '';
 }
 // the task label: what this fork asks, in its colour; larger the first time the type comes up in a level. A missed item
@@ -63,7 +63,7 @@ function whyCard(fork, said, fareHtml, secs) {
   card.querySelector('.fare').innerHTML = fareHtml || '';
   cardTask(fork); card.querySelector('.task').classList.remove('big');
   card.querySelector('.gohint').textContent = TOUCH ? 'Swipe up to ride on.' : '↑ or W to ride on.';
-  card.classList.add('wrong'); card.style.opacity = 1;
+  card.classList.remove('crib'); card.classList.add('wrong'); card.style.opacity = 1;
   toast.style.opacity = 0; toastT = 0;
   S.whyT = secs; whyUp = true;
 }

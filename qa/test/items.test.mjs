@@ -102,6 +102,6 @@ test('learner model: an answer with the crib is seen, the box stays, never right
 });
 test('item text: Dutch names, no exclamation marks, every consumable has an icon and a description', () => {
   for (const it of ITEMS) { assert.ok(!/!/.test(it.nl + it.en), it.id); assert.ok(it.icon && it.en.length > 20, it.id); }
-  assert.deepEqual(ITEMS.map(i => i.nl), ['Een stroopwafel', 'Een hardere bel', 'Hondensnoepjes', 'Een spiekbriefje', 'Het Tikkie van één cent']);
+  assert.deepEqual(ITEMS.map(i => i.nl), ['Een stroopwafel', 'Een hardere bel', 'Hondenkoekjes', 'Een spiekbriefje', 'Het Tikkie van één cent']);
   assert.equal(itemOf('tikkie').flag, 'tikkie', 'the Amsterdam ending reads save.flags.tikkie');
 });

@@ -36,5 +36,6 @@ export * from './map.js?v=44';
 export * from './flow.js?v=44';
 export * from './wallet.js?v=44';
 export * from './book.js?v=44';
+export * from './shop.js?v=44';
 export * from './debug.js?v=44';
 export * from './loop.js?v=44';

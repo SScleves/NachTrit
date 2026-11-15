@@ -29,6 +29,8 @@ const S = {
   whyT: 0, reviewRoad: [], reviewM: 0, onReview: false,
   // the learner model (phase 4): review items on this ride, keys noted this ride, the fare factor (2 on a trophy ride)
   due: [], noted: new Map(), fareK: 1,
+  // the shop's bag on this ride (src/items.js, src/shop.js): item id -> 0 none, 1 ready, 2 spent, 3 working; what was used
+  carry: {}, itemLog: [], treatsN: 0,
 };
 // every write to the lane counts as a steer (keys, swipes, and the qa autopilots that set NR.lane): laneN releases the first gate's hold
 { let lane = S.lane; S.laneN = 0; Object.defineProperty(S, 'lane', { get() { return lane; }, set(v) { lane = v; S.laneN++; }, enumerable: true }); }

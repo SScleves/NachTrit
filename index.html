@@ -170,6 +170,37 @@
   #book #b_msg { margin-top:10px; font-size:14px; color:var(--good); } #book #b_msg.bad { color:#ff8b84; }
   #book #b_confirm p { color:#e8e4d8; font-size:14px; line-height:1.45; } #book #b_confirm .btn { margin:0 8px 0 0; }
   @media (max-width: 480px) { #book { padding:0; } #book .bbox { border-radius:0; height:100%; border:0; } }
+  /* the night shop (src/shop.js): the word book's sheet, one row per item with its price button; the bag pill in the HUD */
+  #map #shopbtn { font-size:clamp(14px,1.5vw,17px); font-weight:500; padding:10px 22px; background:rgba(10,14,20,.55); border:1px solid rgba(255,210,122,.45); color:#ffd27a; border-radius:6px; margin:0; font-variant-numeric:tabular-nums; }
+  #shop { padding:12px; z-index:5; }
+  #shop .bbox { width:min(100%,640px); max-height:100%; display:flex; flex-direction:column; background:rgba(9,12,18,.97); border:1px solid rgba(255,255,255,.12); border-radius:14px; text-align:left; }
+  #shop .bhead { display:flex; justify-content:space-between; align-items:center; padding:12px 14px 4px; }
+  #shop .bhead h1 { font-size:24px; margin:0; letter-spacing:.06em; }
+  #sh_scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:4px 14px 16px; }
+  #sh_purse { font-size:17px; margin:4px 0 2px; color:#e8e4d8; } #sh_purse b { color:#ffd27a; font-variant-numeric:tabular-nums; }
+  #shop .bnote { color:var(--dim); font-size:13px; line-height:1.45; margin:4px 0 8px; }
+  #shop .si { display:flex; align-items:center; gap:12px; min-height:64px; padding:10px 0; border-top:1px solid rgba(255,255,255,.08); }
+  #shop .si .ic { flex:0 0 36px; font-size:28px; text-align:center; }
+  #shop .si .st { flex:1; min-width:0; }
+  #shop .si .st b { display:block; color:#ffd27a; font-size:17px; font-weight:600; }
+  #shop .si .st span { display:block; color:#c9cfd8; font-size:13px; line-height:1.35; margin:2px 0; }
+  #shop .si .st small { color:var(--dim); font-size:12px; } #shop .si .st em { color:#c9d6ff; font-size:14px; }
+  #shop .si .buy { flex:0 0 auto; min-width:104px; min-height:46px; margin:0; padding:10px 14px; font-size:16px; font-variant-numeric:tabular-nums; }
+  #shop .si .buy.sure { background:#ffd27a; }
+  #shop .si .buy[disabled] { opacity:.35; cursor:default; }
+  #shop .si .paid { flex:0 0 auto; min-width:104px; text-align:center; color:var(--good); font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-size:13px; }
+  #shop .si.done .ic { filter:grayscale(1); opacity:.6; }
+  #sh_msg { margin-top:10px; font-size:14px; color:var(--good); min-height:1.4em; } #sh_msg.bad { color:#ff8b84; }
+  @media (max-width: 480px) { #shop { padding:0; } #shop .bbox { border-radius:0; height:100%; border:0; } #shop .si { gap:9px; } #shop .si .buy { min-width:92px; padding:10px; } }
+  #bagpill { pointer-events:auto; cursor:pointer; white-space:nowrap; }
+  #bagpill[hidden] { display:none; }
+  #bag i { font-style:normal; position:relative; margin-right:3px; display:inline-block; transition:opacity .3s; }
+  #bag i.s2 { opacity:.25; filter:grayscale(1); }
+  #bag i.s3 { filter:drop-shadow(0 0 4px #ffd27a); }
+  #bag i b { position:absolute; right:-6px; bottom:-5px; font-size:9px; line-height:1; padding:1px 3px; border-radius:4px; background:#ffd27a; color:#0b0e16; font-weight:800; }
+  #bagpill.offer { border-color:#ffd27a; animation:bagpulse 1s ease-in-out infinite alternate; }
+  @keyframes bagpulse { from { box-shadow:0 0 0 rgba(255,210,122,0); } to { box-shadow:0 0 12px rgba(255,210,122,.55); } }
+  #card.crib .whyline { color:#ffd27a; font-style:italic; }
   #summary .stats .pill { min-width:80px; }
   #log { width:100%; height:140px; background:#0b0e16; color:#cfd3dc; border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:8px; font:12px/1.4 ui-monospace,monospace; resize:none; }
   #topright { position:absolute; top:calc(10px + env(safe-area-inset-top)); right:12px; display:flex; gap:6px; pointer-events:auto; }
@@ -231,6 +262,9 @@
     #lampwrap { width:auto; flex:1 1 auto; min-width:38vw; }
     #walletpill { position:relative; }
     #walletfx { position:absolute; left:0; right:0; top:100%; margin:3px 0 0; text-align:center; text-shadow:0 1px 4px #000; }
+    /* the bag leaves the full row: bottom right, above the lane bar, where the thumb taps it for the crib note */
+    #bagpill:not([hidden]) { position:fixed; right:12px; bottom:calc(66px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:4px; padding:8px 10px; }
+    #bag i { font-size:18px; margin-right:2px; }
   }
 </style>
 </head>
@@ -243,6 +277,7 @@
   <div id="hud">
     <div class="pill" id="lampwrap"><small>Lamp</small><div id="lampbar"><div id="lampfill"></div></div></div>
     <div class="pill" id="walletpill"><small>Wallet</small><span id="wallet">€ 0,00</span><span id="walletfx"></span></div>
+    <div class="pill" id="bagpill" hidden role="button" aria-label="Bag"><small>Bag</small><span id="bag"></span></div>
     <div class="pill"><small>Delivered</small><span id="souls">0</span></div>
     <div class="pill" id="streakpill"><small>Streak</small><span id="streak">0</span></div>
     <div class="pill" id="distpill"><small>Distance</small><span id="dist">0 m</span></div>
@@ -290,7 +325,7 @@
       <div id="mapfoot" style="position:relative;z-index:1;text-align:center;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none">
         <div class="maplegend"><span class="kb">LEFT / RIGHT: RIDE <i>·</i> ENTER or TAP: GO IN <i>·</i></span><span class="tp">TAP A TOWN TO RIDE THERE <i>·</i></span> <span>GREEN EASY, RED HARD</span></div>
         <div class="mapline"></div>
-        <div class="mapbtns"><button class="btn ghost" id="bookbtn">Word book</button><button class="btn ghost" id="endless">Endless night (everything, hard)</button></div>
+        <div class="mapbtns"><button class="btn ghost" id="bookbtn">Word book</button><button class="btn ghost" id="shopbtn">Shop</button><button class="btn ghost" id="endless">Endless night (everything, hard)</button></div>
       </div>
       <div id="town" style="position:absolute;z-index:3;left:50%;bottom:0;transform:translate(-50%,105%);transition:transform .3s;width:min(96vw,760px);background:var(--card);border:1px solid rgba(255,255,255,.12);border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));pointer-events:auto">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div><div class="who" style="color:var(--dim);font-size:11px;letter-spacing:.12em;text-transform:uppercase" id="t_tier"></div><h1 style="font-size:28px;margin:0" id="t_name"></h1></div><button class="ico" id="t_close">✕</button></div>
@@ -332,6 +367,17 @@
       <div id="stars" style="font-size:34px;letter-spacing:.2em;margin:4px 0 10px"></div>
       <div><button class="btn" id="again">Again</button><button class="btn ghost" id="practice" style="display:none">Practice ride</button><button class="btn ghost" id="tomap">Map</button><button class="btn ghost" id="copy">Copy mistakes</button></div>
       <div class="hint">Mistakes are in the format of ⚠️ Mistakes &amp; Drills in your vault.</div>
+    </div>
+  </div>
+  <div class="overlay" id="shop" style="display:none">
+    <div class="bbox" role="dialog" aria-label="Night shop">
+      <div class="bhead"><h1>Night shop</h1><button class="ico" id="sh_close" aria-label="Close">✕</button></div>
+      <div id="sh_scroll">
+        <p id="sh_purse"></p>
+        <p class="bnote" id="sh_note"></p>
+        <div id="sh_list"></div>
+        <div id="sh_msg" role="status"></div>
+      </div>
     </div>
   </div>
   <div class="overlay" id="book" style="display:none">

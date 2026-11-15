@@ -8,7 +8,8 @@
 import { refuelRight, TUNE } from './lamp.js?v=44';
 import { canRestart, capStars, CHECKPOINT } from './payoff.js?v=44';
 import { itemToEntry, levelQueue } from './forks.js?v=44';
-import { duePositions, noteItem, noteRule, reviewCap, selectDue } from './learn.js?v=44';
+import { duePositions, noteItem, noteRule, noteSeen, reviewCap, selectDue } from './learn.js?v=44';
+import { carryFrom } from './items.js?v=44';
 import { whyBudget } from './reading.js?v=44';
 import { TASKS } from './tasks.js?v=44';
 import { VOICES } from './voice.js?v=44';
@@ -30,7 +31,7 @@ import { speak, speakSeq } from './speech.js?v=44';
 import { G } from './signs.js?v=44';
 import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=44';
 import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=44';
-import { handed, openPractice, paidLine, payFare, settleRide, whyLine } from './main.js?v=44';   // later modules, through the hub
+import { bagReset, handed, openPractice, paidLine, payFare, settleRide, whyLine } from './main.js?v=44';   // later modules, through the hub
 
 // ---------- game flow ----------
 function start(lv) {
@@ -73,13 +74,16 @@ function reset() {
     // words back (phase 5): one entry a right answer, what its word flew to (null: nothing in range)
     wordsBack: [],
     // the bus stop at halfway (phase 5): own entries planned, the checkpoint once placed (src/plan.js placeStop), the line after a restart
-    ownPlanned: 0, cp: null, introLine: null });
+    ownPlanned: 0, cp: null, introLine: null,
+    // the shop's bag (phase 5 item 4, src/items.js): one of each item owned rides along; what was used, and wisps the treats caught
+    carry: carryFrom(SAVE.inv), itemLog: [], treatsN: 0 });
   $('wallet').textContent = '€ 0,00'; $('walletfx').textContent = ''; $('walletfx').className = ''; $('walletpill').classList.remove('shake');
   follower.visible = false; follower.userData.glow.intensity = 0; if (rackGhost) { bike.remove(rackGhost); setRackGhost(null); }
   camera.position.set(0, 22, 14); camera.lookAt(0, 0, -30); camera.fov = 60; camera.updateProjectionMatrix();
   hideCard(); toast.style.opacity = 0; $('vignette').style.opacity = 0; $('lanes').style.opacity = 0;
   addReview();
   plan();
+  bagReset();
 }
 // spaced review (PLAN.md phase 4 point 3): up to a quarter of a level's deliveries become items due from earlier levels of the
 // same or a lower tier, weakest box first, spread through the ride. They ride as returns do (the again tag, half fare, review
@@ -138,12 +142,14 @@ function showSummary(won) {
   S.score = S.delivered * 100 + S.cents / 10 + Math.round(clamp(S.lampMin, 0, 100));
   const sk = L ? String(L.id) : 'endless';
   if ((!L || won) && !(L && L.practice) && S.score > (scores[sk] || 0)) scores[sk] = S.score;
-  persist();   // stars, the best score and what this ride taught the learner model, in one write
+  SAVE.purse = (SAVE.purse || 0) + Math.max(0, S.cents);   // what the ride earned goes into the purse the shop spends (src/shop.js), home or not
+  persist();   // stars, the best score, the purse and what this ride taught the learner model, in one write
   $('s_wallet').textContent = FARES.fmtEuro(S.cents); $('s_score').textContent = S.score; $('s_best').textContent = L && L.practice ? '–' : scores[sk] || 0;
   const f = FARES.fmtEuro;
   $('s_money').innerHTML = `<div>Fares ${f(S.paid)} · tips ${f(S.tips)} · Tikkie − ${f(S.tikkie)} · missed ${f(S.missed)}</div>`
     + (S.riding ? `<div>Niet afgeleverd · ${f(S.riding.fare)}</div>` : '') + (L && !won ? '<div>Score counts when you get home.</div>' : '')
-    + (S.due.length ? `<div>From earlier rides: ${S.due.length} back for review, ${S.due.filter(d => d.result === 'right').length} right on the first try.</div>` : '');
+    + (S.due.length ? `<div>From earlier rides: ${S.due.length} back for review, ${S.due.filter(d => d.result === 'right').length} right on the first try.</div>` : '')
+    + `<div>${S.cents > 0 ? `${f(S.cents)} into the purse. ` : ''}Purse ${f(SAVE.purse)}.${S.itemLog.length ? ' Used: ' + S.itemLog.map(u => u.id === 'stroop' ? 'the stroopwafel' : u.id === 'bell' ? 'the bell' : u.id === 'treats' ? `the dog treats (${S.treatsN} wisp${S.treatsN === 1 ? '' : 's'})` : 'the crib note').join(', ') + '.' : ''}</div>`;
   $('practice').style.display = L && S.missList.length ? '' : 'none';   // misses: a practice ride of the weakest items
   $('summary').style.display = 'flex';
 }
@@ -226,14 +232,17 @@ function resolveFork(gate) {
   if (L && done && (fork.read ? !ok : fork.st.wrong > 0)) sendBack(fork);   // a missed item comes back later in this ride
   if (L && (!back || (fork.entry.due && !fork.entry.origin))) noteLearn(fork, ok, done);   // first rides and review, not returns
 }
-// the learner model: every fork's rule, and when an item is done its first try (all its forks right), once per item a ride
+// the learner model: every fork's rule, and when an item is done its first try (all its forks right), once per item a ride.
+// The crib note (src/shop.js): a fork answered right with it counts for its rule as seen, not right; an item answered right with
+// it is noted as seen only (src/learn.js noteSeen), its box stays. Wrong with the crib is wrong
 function noteLearn(fork, ok, done) {
-  noteRule(SAVE.rules, fork.r || 'woord', ok);
+  noteRule(SAVE.rules, fork.r || 'woord', ok && !fork.cribbed);
   if (!done) return;
   const key = keyOf(fork.entry.nl); if (S.noted.has(key)) return;
-  const right = fork.read ? ok : fork.st.wrong === 0;
-  S.noted.set(key, { right, nl: fork.entry.nl, due: !!fork.entry.due }); noteItem(SAVE.items, key, right, SAVE.ride);
-  if (fork.entry.due) { const d = S.due.find(x => x.key === key); if (d) d.result = right ? 'right' : 'wrong'; }
+  const right = fork.read ? ok : fork.st.wrong === 0, crib = !!(fork.read ? fork.cribbed : fork.st.crib);
+  S.noted.set(key, { right: right && !crib, crib, nl: fork.entry.nl, due: !!fork.entry.due });
+  if (right && crib) noteSeen(SAVE.items, key, SAVE.ride); else noteItem(SAVE.items, key, right, SAVE.ride);
+  if (fork.entry.due) { const d = S.due.find(x => x.key === key); if (d) d.result = right ? (crib ? 'crib' : 'right') : 'wrong'; }
 }
 // the fare line of a ride settled on a wrong answer: the struck fare and what was paid, or the refusal
 function settledHtml(st, m) {
