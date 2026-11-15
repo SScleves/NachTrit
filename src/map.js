@@ -1,15 +1,15 @@
 // The world map and the mission card: towns by tier (window.TOWNS, painted by map-art.js), which town is open and saved, the
 // route board with the cyclist riding between towns, the de/het bonus level per town, the town card, and the mission card with
 // its fares and the pictograms of its three words.
-import { townDawn } from './payoff.js?v=44';
-import { $, FARES } from './engine.js?v=44';
-import { PICTO, PICTO_ALIAS } from './houses.js?v=44';
-import { WRITE_LEVELS } from './write.js?v=44';
-import { DISTRICT_NEED, persist, progress, S, SAVE, scores, UNLOCK_ALL } from './state.js?v=44';
-import { audioCtx, initAudio } from './audio.js?v=44';
-import { startArt } from './intro.js?v=44';
-import './cine.js?v=44';   // keeps the order the game's code runs in
-import { trophyLevel, warmUp } from './main.js?v=44';   // later modules, through the hub
+import { townDawn } from './payoff.js?v=45';
+import { $, FARES } from './engine.js?v=45';
+import { PICTO, PICTO_ALIAS } from './houses.js?v=45';
+import { WRITE_LEVELS } from './write.js?v=45';
+import { DISTRICT_NEED, persist, progress, S, SAVE, scores, UNLOCK_ALL } from './state.js?v=45';
+import { audioCtx, initAudio } from './audio.js?v=45';
+import { startArt } from './intro.js?v=45';
+import './cine.js?v=45';   // keeps the order the game's code runs in
+import { trophyLevel, warmUp } from './main.js?v=45';   // later modules, through the hub
 
 // ---------- the world map ----------
 const PLACES = [['thuis', 'Thuis'], ['winkels', 'De winkels'], ['eten', 'Eten en drinken'], ['station', 'Het station'], ['werk', 'Het werk'], ['sport', 'De sport'], ['mensen', 'De mensen'], ['eigen', 'Alleen hier'], ['practice', 'Practice'], ['trophy', 'Trophy']];
