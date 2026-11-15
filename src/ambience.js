@@ -17,8 +17,9 @@ const TOWN_SOUND = {
   groningen: { water: 0.5, bell: 165, strokes: 4 }, maastricht: { water: 0.6, bell: 185, strokes: 3 }, nijmegen: { water: 0.7, bell: 208, strokes: 2 },
   amsterdam: { water: 0.9, bell: 156, strokes: 4 },
 };
-// the levels, as gains: the whole bus, and each layer inside it. The voice plays at 1; the night stays well under it
-const LEVEL = { ride: 0.55, quiet: 0.22, duck: 0.25, wind: 0.5, water: 0.22, bell: 0.16, tick: 0.09 };
+// the levels, as gains: the whole bus, and each layer inside it. Measured in Chrome (qa, NRamb): on a ride the night is about
+// 34 dB under full scale (rms), some 12 dB under a voice line (about -22 dB rms over a whole file), and 12 dB lower again while one plays
+const LEVEL = { ride: 0.14, quiet: 0.06, duck: 0.25, wind: 0.5, water: 0.22, bell: 0.16, tick: 0.09 };
 
 const on = () => (SAVE.settings.ambience == null ? 1 : SAVE.settings.ambience) !== 0;
 function setAmbience(v) { SAVE.settings.ambience = v ? 1 : 0; persist(); }
@@ -63,6 +64,7 @@ function build() {
   const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000; hp.connect(tk);
   wind.start(); water.start();
   A = { bus, wa, far, tk, hp, click, level: -1, waterAt: -1, nextBell: 9, tickAt: 0, tickK: -1 };
+  window.NRamb = A;   // qa: the bus, to measure the level against a voice line
 }
 // one stroke of a church bell: the partials of a bell (hum, prime, minor third, fifth, octave and up), each dying at its own pace
 const PARTIALS = [[0.5, 0.5, 4.2], [1, 0.9, 3.2], [1.19, 0.5, 2.4], [1.5, 0.35, 2], [2, 0.45, 1.6], [2.52, 0.2, 1.1], [2.67, 0.18, 1], [3.01, 0.12, 0.8]];
