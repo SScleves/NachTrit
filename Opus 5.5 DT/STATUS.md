@@ -1,4 +1,4 @@
-# Status: what is live, what is pending (12 November 2026)
+# Status: what is live, what is pending (15 November 2026)
 
 Play: https://sscleves.github.io/NachTrit/ (hard-refresh once after a release; the version number is
 in index.html as NR_VERSION). Santi is testing this week; the live site is frozen after the
@@ -40,6 +40,19 @@ The combined branch `dt/all` is merged into `main` and live.
   with about half a lamp; ignoring wisps dies from town 2 on, level 11 mostly survives), fork signs sit above
   the rider's head, ground mist costs 17 fewer draw calls. GPU run of 1, 12, 58, 75, 123 with 0 errors at
   59-60 fps; all 14 intro shots checked.
+
+## On branch `dt/typing`, waiting for the GPU check and merge (NR_VERSION 45)
+
+Phase 6, writing mode (`reports/dt-typing.md`).
+- On the mission card, "Signs or writing": steer (default), write the Spelling forms, also de/het and words already known,
+  or every one-word gap. The card's gap becomes a text field; Enter sends and rides on, Esc gives up. One sign over the road
+  shows what he wrote.
+- The matcher (`src/match.js`, 74 test cases): case, space, final punctuation and the kind of apostrophe do not count; a
+  missing accent or trema, or y for ij, is a typo (counts, shown with the mark, one box); anything else is wrong, with the
+  differing letters marked on the why card. A clean written answer moves the item two boxes.
+- Writing progress is in the save (`settings.write`, written stars, times written per item); the paste code stays readable
+  both ways. With writing off, the seeded rides of levels 1 and 75 are identical to main.
+- Two-word gaps and whole sentences are not written yet. Speaking is out (IDEAS.md).
 
 ## On branch `dt/payoff`, waiting for the GPU check and merge (NR_VERSION 44)
 
