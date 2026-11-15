@@ -20,7 +20,7 @@ const PANELS = [
       px_zombie(g, 30, 84, t, '€4,50'); px_zombie(g, 150, 84, t + 2, 'Tikkie?'); px_tallwoman(g, 108, 84, t + 1); px_man(g, 84, 62, t);
       px_mist(g, t, 90, 0.4);
     } },
-  { text: 'Two years here and he never practised. Everyone spoke English. Everyone was so nice about it.', nl: 'Twee jaar hier en hij oefende nooit. Iedereen sprak Engels. Iedereen was er zo aardig over.', draw: (g, t) => {
+  { text: 'Two years here and he never practised. Everyone spoke English. Everyone was so nice about it.', nl: 'Twee jaar hier en nooit geoefend. Iedereen sprak Engels. Iedereen deed er zo aardig over.', draw: (g, t) => {
       px_sky(g, '#2a4a5e', '#6d8ea0'); px_ground(g, 86, '#2b3a3e');
       px_cafe(g); px_man(g, 60, 60, t); px_bubble(g, 50, 30, 'Hoi!'); px_friend(g, 124, 62, t, 'English is fine!');
     } },
