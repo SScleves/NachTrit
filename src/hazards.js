@@ -95,8 +95,8 @@ function pickup(id) {
   const P = parts();
   return ownDraws(() => {
     const g = new THREE.Group(); g.position.y = 1.1;
-    const halo = new THREE.Sprite(P.mats.halo[id]); halo.scale.set(2.2, 2.2, 1); g.add(halo);
-    const icon = new THREE.Sprite(P.mats.icon[id]); icon.scale.set(0.95, 0.95, 1); icon.position.z = 0.05; g.add(icon);
+    const halo = new THREE.Sprite(P.mats.halo[id]); halo.scale.set(2.8, 2.8, 1); g.add(halo);
+    const icon = new THREE.Sprite(P.mats.icon[id]); icon.scale.set(1.4, 1.4, 1); icon.position.z = 0.05; g.add(icon);
     return g;
   });
 }

@@ -81,11 +81,11 @@ async function rideShots(w, h, tag) {
     if (n < 0) { log(`${tag}: no ${kind} came (${n})`); continue; }
     log(`${tag}: ${kind} ahead at ${await page.evaluate(() => Math.round(NR.dist))} m, draw calls ${await shot(page, `${kind}-${tag}`)}`);
     if (kind === 'hurdle') {   // the jump at its top, over the barrier
-      const m = await until(page, '() => NR.jumpT > 0.24 && NR.jumpT < 0.36', 60 * 4);
+      const m = await until(page, '() => NR.jumpT > 0.2 && NR.objs.some(o => o.kind === "hurdle" && o.d - NR.dist > -1.5 && o.d - NR.dist < 0.6)', 60 * 4);
       log(`${tag}: jump ${m >= 0 ? `at ${await page.evaluate(() => NR.jumpT.toFixed(2))} s, ${await shot(page, `jump-${tag}`)} draw calls` : 'missed'}`);
     }
     if (kind === 'bar') {
-      const m = await until(page, '() => NR.duckT > 0.3 && NR.objs.some(o => o.kind === "bar" && !o.hit && o.d - NR.dist < 2.5)', 60 * 4);
+      const m = await until(page, '() => NR.duckT > 0.12 && NR.objs.some(o => o.kind === "bar" && o.d - NR.dist > -1.2 && o.d - NR.dist < 1.5)', 60 * 4);
       log(`${tag}: duck ${m >= 0 ? `at ${await page.evaluate(() => NR.duckT.toFixed(2))} s, ${await shot(page, `duck-${tag}`)} draw calls` : 'missed'}`);
     }
     if (kind === 'coffee') {   // picked up: the bag pill shows the cup and its seconds

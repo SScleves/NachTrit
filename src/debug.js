@@ -59,7 +59,7 @@ window.NRmoveBot = (every = 12) => {
   mbD = S.dist; mbT = S.t;
   let o = null; for (const q of S.objs) if (q.type === 'move' && !q.hit && q.d > S.dist && (!o || q.d < o.d)) o = q;
   if (!o) return '';
-  const t = (o.d - S.dist) / v, [a, b] = clearWindow(o.kind), lo = a + 0.03, hi = Math.min(b - 0.03, lo + every / 60 + 0.03);
+  const t = (o.d - S.dist) / v, [a, b] = clearWindow(o.kind), c = (a + b) / 2, lo = Math.max(a + 0.02, c - every / 120 - 0.015), hi = Math.min(b - 0.02, c + every / 120 + 0.015);   // aimed at the middle of the window: over the barrier at the top of the jump
   if (t < lo || t > hi) return '';
   if (o.kind === 'bar') { duck(); return 'duck'; }
   const g = S.activeFork; if (upMeaning(S.whyT > 0, !!(g && !g.resolved)) !== 'jump') return 'conflict';
