@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
-import { SAVE_KEY, OLD, emptySave, normalize, fromOld, loadSave, writeSave, savedBytes, toFile, fromFile, encodeCode, decodeCode, contentPrint } from '../../src/save.js';
+import { SAVE_KEY, OLD, emptySave, normalize, fromOld, loadSave, writeSave, savedBytes, toFile, fromFile, encodeCode, decodeCode, contentPrint, fnv } from '../../src/save.js';
 import { itemKey, buildIndex, noteItem, noteRule, selectDue, reviewCap } from '../../src/learn.js';
 import { entryText, levelQueue } from '../../src/forks.js';
 import { ROOT, content_, lanesOf, withSeed, forksOfEntry } from './helpers.mjs';
@@ -73,6 +73,31 @@ test('junk: broken JSON, non-numbers, a storage that throws', () => {
   assert.deepEqual(n.rules, { v2: [3, 3] }); assert.deepEqual(n.future, { keep: 1 }, 'a newer version\'s fields are kept');
 });
 
+test('the shop\'s purse and bag: whole counts kept, junk dropped, a later version\'s items kept, the Tikkie a flag', () => {
+  const n = normalize({ v: 1, purse: 4350, inv: { stroop: 2, bell: 0, treats: -1, crib: 1.5, 'Bad Key': 1, tulip: 3, huge: 5000, x: 'y' }, flags: { tikkie: 1 } });
+  assert.equal(n.purse, 4350); assert.deepEqual(n.inv, { stroop: 2, tulip: 3, huge: 99 }, 'zero, negative, fractions, bad keys dropped; phase 7 power-ups kept');
+  assert.equal(n.flags.tikkie, 1);
+  for (const bad of [-5, 1.5, 'lots', null, NaN]) assert.equal(normalize({ purse: bad }).purse, 0, String(bad));
+  assert.deepEqual(normalize({ inv: [1, 2] }).inv, {}); assert.deepEqual(normalize({}).inv, {});
+  const st = new Store(), s = emptySave(); s.purse = 999; s.inv = { stroop: 1 }; s.flags.tikkie = 1; writeSave(st, s);
+  const back = loadSave(st).save; assert.equal(back.purse, 999); assert.deepEqual(back.inv, { stroop: 1 }); assert.equal(back.flags.tikkie, 1);
+  assert.equal(st.getItem('nachtrit.tikkie'), null, 'no old key for a flag that never had one');
+});
+test('paste code: a code made before the shop (no purse, no bag at the end) loads with an empty purse and bag', async () => {
+  const keys = index().keys, s = emptySave(); s.stars = { 1: 3 }; s.ride = 4;
+  {
+    const CS = globalThis.CompressionStream; globalThis.CompressionStream = undefined;
+    try {
+      const raw = await encodeCode(s, keys), b64 = raw.slice(5).replace(/-/g, '+').replace(/_/g, '/');
+      const all = Uint8Array.from(Buffer.from(b64, 'base64')), body = all.subarray(0, all.length - 4 - 2);   // drop purse 0 and an empty bag: two bytes
+      const old = new Uint8Array(body.length + 4); old.set(body); new DataView(old.buffer).setUint32(body.length, fnv(body));
+      const code = 'NR1r.' + Buffer.from(old).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const got = await decodeCode(code, keys);
+      assert.deepEqual(got, s); assert.equal(got.purse, 0); assert.deepEqual(got.inv, {});
+    } finally { globalThis.CompressionStream = CS; }
+  }
+});
+
 // a player who has finished all 105 levels: every level in play order twice (a first ride and a replay for stars), 15 % of
 // first tries wrong, the spaced review each ride as the game picks it; 3 stars and a best score everywhere
 function veteran() {
@@ -87,7 +112,8 @@ function veteran() {
     s.stars[lv.id] = 3; s.scores[lv.id] = 2000 + Math.floor(r01() * 1500) * 1 + pass;
   }
   for (let t = 1; t <= 13; t++) { s.stars[1000 + t] = 2; s.scores[1000 + t] = 1500 + t; }
-  s.scores.endless = 1234; s.flags = { intro: 1, taught: 1, go: 1, lamphint: 1 }; s.settings = { voice: 1 };
+  s.scores.endless = 1234; s.flags = { intro: 1, taught: 1, go: 1, lamphint: 1, tikkie: 1 }; s.settings = { voice: 1 };
+  s.purse = 123450; s.inv = { stroop: 2, bell: 1, crib: 9 };   // the shop (src/items.js): what is left in the purse, the bag
   return normalize(s);
 }
 

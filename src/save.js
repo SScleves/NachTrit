@@ -2,7 +2,8 @@
 // The one save (PLAN.md phase 4 point 1): everything the game keeps about a player, in one versioned object under
 // nachtrit.save. Stars and best scores (until NR_VERSION 42 in nachtrit.progress and nachtrit.scores), the one-time flags
 // (intro seen, first ride taught, go key known, lamp hint, unlock, lost pictures), the settings, the ride counter, the
-// learner model (one short array per item, src/learn.js) and the rule tallies.
+// learner model (one short array per item, src/learn.js), the rule tallies, and the shop's purse and bag (src/items.js):
+// purse is the money the rides earned, in cents, less what the shop took; inv counts what the player owns of each item.
 // Pure: no window, no localStorage of its own. The game passes window.localStorage in (src/state.js); the unit tests pass a
 // Map. The old keys are read on every load and merged in (the higher number wins), and written next to the save, so a
 // player who goes back to an older page keeps his stars. Drop that mirror one version after this one (BACKLOG A4).
@@ -13,18 +14,20 @@ export const SAVE_VERSION = 1;
 /** the keys the game used before the save, and the flag each one became */
 export const OLD = { progress: 'nachtrit.progress', scores: 'nachtrit.scores', intro: 'nachtrit.intro', taught: 'nachtrit.taught', go: 'nachtrit.go',
   lamphint: 'nachtrit.lamphint', unlock: 'nachtrit.unlock', lost: 'nachtrit.lost' };
-/** the flags: intro 1 = the short intro seen, 2 = the full one; lost counts the pictures the graphics card dropped; the rest 0 or 1 */
+/** the flags: intro 1 = the short intro seen, 2 = the full one; lost counts the pictures the graphics card dropped; the rest 0 or 1.
+ * Flags that have no old key (tikkie: the one-cent Tikkie is paid, src/items.js) live only in the save */
 export const FLAGS = ['intro', 'taught', 'go', 'lamphint', 'unlock', 'lost'];
 
 /**
  * @typedef {{ v: number, ride: number, stars: Object<string, number>, scores: Object<string, number>, flags: Object<string, number>,
- *   settings: Object<string, number>, items: Object<string, number[]>, rules: Object<string, number[]> }} Save
- *   items: key (src/learn.js itemKey) -> [box 1..5, seen, right on the first try, last ride]; rules: rule id -> [seen, right]
+ *   settings: Object<string, number>, items: Object<string, number[]>, rules: Object<string, number[]>, purse: number, inv: Object<string, number> }} Save
+ *   items: key (src/learn.js itemKey) -> [box 1..5, seen, right on the first try, last ride]; rules: rule id -> [seen, right];
+ *   purse: cents; inv: item id (src/items.js) -> how many the player owns
  * @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem(k: string): void }} Store
  */
 
 /** @returns {Save} */
-export const emptySave = () => ({ v: SAVE_VERSION, ride: 0, stars: {}, scores: {}, flags: {}, settings: {}, items: {}, rules: {} });
+export const emptySave = () => ({ v: SAVE_VERSION, ride: 0, stars: {}, scores: {}, flags: {}, settings: {}, items: {}, rules: {}, purse: 0, inv: {} });
 
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const nonNeg = x => typeof x === 'number' && Number.isFinite(x) && x >= 0;
@@ -35,7 +38,9 @@ function numMap(o, ok = nonNeg) {
   if (isObj(o)) for (const k of Object.keys(o)) if (ok(o[k])) out[k] = o[k];
   return out;
 }
-const KEY_RE = /^[0-9a-z]{1,8}$/, RULE_RE = /^[\w-]{1,24}$/;
+const KEY_RE = /^[0-9a-z]{1,8}$/, RULE_RE = /^[\w-]{1,24}$/, INV_RE = /^[a-z][a-z0-9]{0,15}$/;
+/** most of one item a save keeps (src/items.js MAX_OWN is lower; this only stops junk) */
+const INV_CAP = 99;
 
 /** a save as it came from storage, a file or a code, made safe: unknown top-level fields are kept (a newer version's), the
  * known ones are checked field by field and junk is dropped
@@ -61,6 +66,11 @@ export function normalize(raw) {
     if (RULE_RE.test(k) && Array.isArray(r) && r.length >= 2 && count(r[0]) && count(r[1])) rules[k] = [r[0], Math.min(r[0], r[1])];
   }
   s.rules = rules;
+  s.purse = count(s.purse) ? s.purse : 0;
+  // the bag: any item id a later version may add is kept (phase 7's power-ups), as a whole count, junk dropped
+  /** @type {Object<string, number>} */ const inv = {};
+  if (isObj(raw && raw.inv)) for (const k of Object.keys(raw.inv)) if (INV_RE.test(k) && count(raw.inv[k]) && raw.inv[k] > 0) inv[k] = Math.min(INV_CAP, raw.inv[k]);
+  s.inv = inv;
   return s;
 }
 
@@ -135,6 +145,8 @@ export function fromFile(text) {
 // their boxes, seen, right and last ride as columns (that is what makes the code short); other keys go in whole. The
 // bitmap only means something with the same content, so the code carries the content's size and fingerprint, and a
 // device with other content refuses it rather than mix the words up. A checksum catches a code cut short.
+// The purse and the bag (NR_VERSION 45) come last, after the items: a code made before them ends there and loads with an empty
+// purse and bag, and an older page reading a newer code stops before them.
 
 class Out {
   constructor() { /** @type {number[]} */ this.b = []; }
@@ -192,6 +204,7 @@ export async function encodeCode(s, contentKeys) {
   for (const r of cols) o.b.push(r[0]);
   for (let f = 1; f < 4; f++) for (const r of cols) o.num(r[f]);
   o.uv(orphans.length); for (const k of orphans) { o.str(k); for (const x of s.items[k]) o.num(x); }
+  o.num(s.purse || 0); o.map(s.inv || {});
   const body = Uint8Array.from(o.b), sum = fnv(body), all = new Uint8Array(body.length + 4);
   all.set(body); new DataView(all.buffer).setUint32(body.length, sum);
   if (typeof globalThis.CompressionStream === 'function') return 'NR1z.' + b64u(await pipe(all, 'deflate'));
@@ -219,6 +232,7 @@ export async function decodeCode(code, contentKeys) {
     for (let f = 1; f < 4; f++) for (const row of cols) row[f] = r.num();
     inside.forEach((i, j) => { s.items[contentKeys[i]] = cols[j]; });
     for (let k = 0, o = r.uv(); k < o; k++) { const key = r.str(); s.items[key] = [r.num(), r.num(), r.num(), r.num()]; }
+    if (r.i < r.b.length) { s.purse = r.num(); s.inv = r.map(); }   // a code from before the shop ends with the items
   } catch (e) {
     if (e instanceof Error && e.message === 'content') throw new Error('This code comes from another version of the game. Reload the game on both devices and make a new code, or move the progress with a file.');
     throw new Error('This code is incomplete or damaged. Copy all of it and try again.');

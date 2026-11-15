@@ -34,6 +34,13 @@ export function noteItem(items, key, right, ride) {
   r[3] = ride;
   return r;
 }
+/** an item answered with the crib note (src/items.js): seen and the ride noted, the box where it was, never right on the first
+ * try. Returns the record @param {Object<string, number[]>} items @param {string} key @param {number} ride */
+export function noteSeen(items, key, ride) {
+  const r = items[key] || (items[key] = [1, 0, 0, ride]);
+  r[1]++; r[3] = ride;
+  return r;
+}
 /** one fork of a rule @param {Object<string, number[]>} rules @param {string} id @param {boolean} right */
 export function noteRule(rules, id, right) {
   const r = rules[id] || (rules[id] = [0, 0]);
