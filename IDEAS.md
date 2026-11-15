@@ -31,3 +31,15 @@
   swipe up and down).
 - Hazards in the big towns: trams and cars with two headlights, canal edges.
 - No exclamation marks, even where the sheet has them.
+
+## Speaking, left out of writing mode on purpose (15 Nov 2026, PLAN phase 6)
+
+- Saying the answer aloud (the Web Speech API's recognition) is out of scope. Browser speech recognition is not reliable
+  enough to judge a learner's Dutch: it guesses the nearest real word, so it would mark a wrong form right and a right
+  form with an accent wrong, it needs a server in most browsers (Chrome sends the audio to Google), which breaks the
+  game's rule that everything stays in the player's browser, and it does not run in Firefox. Writing mode gives the
+  production practice; the neural voice files give the listening.
+- If it comes back: only as practice that never judges (he says it, the game plays the right line back), and only with
+  an on-device recogniser.
+- Also for later in writing mode: whole sentences and two-word gaps (word order), which need a matcher that knows every
+  order Dutch allows, and a writing-only practice ride from the word book.

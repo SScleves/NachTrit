@@ -23,10 +23,11 @@ import { cart, fence, puddle, roadArrow, TEACH_HALO_MAT, wisp } from './zombies.
 import { BASE, L, LANE_X, MAXS, nightDepth, S, setFlag } from './state.js?v=47';
 import { plan, signFrac } from './plan.js?v=47';
 import { wordsTick } from './words.js?v=47';
-import { card, endWhy, fareRow, flash, forkCard, say, setToastT, showCard, toast, toastT } from './hud.js?v=47';
+import { card, endWhy, fareRow, flash, forkCard, gap, say, setToastT, showCard, toast, toastT } from './hud.js?v=47';
 import { bark, chime, thump, tick } from './audio.js?v=47';
 import { speak, speakSeq } from './speech.js?v=47';
 import { goKnown, TOUCH } from './input.js?v=47';
+import { writeCard } from './writeui.js?v=47';
 import { setIntroSeen, showIntro, startArt } from './intro.js?v=47';
 import { cineBegin, cineTick, setCineFrozen } from './cine.js?v=47';
 import { endingDebug } from './ending.js?v=47';
@@ -225,11 +226,12 @@ function update(dt) {
       const fr = f.read ? fareRow(f.fare, 0, 1) : fareRow(f.st.fare, f.st.wrong, f.st.forks.length);
       if (f.st && f.idx === 0 && f.st.carded) {}   // the passenger's pickup showed this card already
       else if (f.read) { showCard('What does it say?', f.entry.nl, 'Ride through the right meaning.', fr, f); speak(f.entry.nl, false, VOICES.passenger); }
-      else if (f.entry.look) showCard('Look', f.entry.side === 'links' ? '← What is that, on your left?' : 'What is that, on your right? →', 'The thing under the marker.', fr, f);
+      else if (f.entry.look) { showCard('Look', f.entry.side === 'links' ? '← What is that, on your left?' : 'What is that, on your right? →', f.write ? gap(f) : 'The thing under the marker.', fr, f); if (f.write) writeCard(f); }
       else forkCard(f, fr);
+      if (f.sent) { g.go = true; g.goEarly = true; }   // writing mode: he sent the gap from the passenger's card, before the gate armed
       if (f.st && f.idx === 0) f.st.carded = true;
       // the go hint, until he has used ↑ once: never on the teaching forks, at most six times a ride
-      if (!g.teach && !goKnown() && S.goHints < 6) { S.goHints++; card.querySelector('.gohint').textContent = TOUCH ? 'Swipe up once you have chosen: the bike stops waiting.' : '↑ or W once you have chosen: the bike stops waiting.'; }
+      if (!g.teach && !goKnown() && S.goHints < 6 && !g.write) { S.goHints++; card.querySelector('.gohint').textContent = TOUCH ? 'Swipe up once you have chosen: the bike stops waiting.' : '↑ or W once you have chosen: the bike stops waiting.'; }
       for (const p of g.posts) p.mesh.userData.board.material.emissiveIntensity = (L && L.hint === 'glow') ? (p.oi === g.fork.a ? 1.0 : 0.25) : 0.6;
       const cells = $('lanes').children, NLn = LANE_X.length;
       for (let i = 0; i < 3; i++) {
@@ -237,7 +239,7 @@ function update(dt) {
         if (g.teach && i < NLn) { const s = document.createElement('span'); s.className = 'side'; s.textContent = i === 0 ? '◀ left lane' : i === NLn - 1 ? 'right lane ▶' : '▲ middle'; cells[i].prepend(s); }
       }
       if (g.teach && S.taught === 0) say('Ride through the right word.', 'good', 'The lit sign is the answer, this once.', 3.4);
-      $('lanes').style.opacity = 1;
+      $('lanes').style.opacity = g.write ? 0 : 1;   // a written fork has no lanes to choose
     }
     if (g.armed) {
       // legible time so far: the smallest sign's letters on screen at READ_THR or more, READ_AHEAD m or more ahead

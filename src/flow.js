@@ -11,6 +11,8 @@ import { itemToEntry, levelQueue } from './forks.js?v=47';
 import { duePositions, noteItem, noteRule, noteSeen, reviewCap, selectDue } from './learn.js?v=47';
 import { carryFrom } from './items.js?v=47';
 import { whyBudget } from './reading.js?v=47';
+import { match } from './match.js?v=47';
+import { wantOf, WRITE_STEPS } from './write.js?v=47';
 import { TASKS } from './tasks.js?v=47';
 import { VOICES } from './voice.js?v=47';
 import { groupMisses, markRight, returnSlot, shouldReturn, weakLine } from './review.js?v=47';
@@ -25,14 +27,14 @@ import { BASE, contentIndex, flag, keyOf, L, LANE_X, MAXS, persist, progress, S,
 import { placeStop, plan, unplanFinish } from './plan.js?v=47';
 import { wordBack, wordsStart } from './words.js?v=47';
 import { setDawn } from './dawn.js?v=47';
-import { assembled, esc, fareRow, flash, hideCard, say, toast, whyCard } from './hud.js?v=47';
+import { assembled, esc, fareRow, flash, hideCard, markedForm, say, toast, whyCard } from './hud.js?v=47';
 import { chime, initAudio } from './audio.js?v=47';
 import { speak, speakSeq } from './speech.js?v=47';
 import { G } from './signs.js?v=47';
 import { introSeen, setIntroSeen, showIntro, showLevelIntro, startArt } from './intro.js?v=47';
 import { endingDue, playEnding } from './ending.js?v=47';
 import { openMap, openMission, pendingLevel, TOWN_OF, townAtDawn, towns } from './map.js?v=47';
-import { bagReset, handed, openPractice, paidLine, payFare, settleRide, whyLine } from './main.js?v=47';   // later modules, through the hub
+import { bagReset, fitView, handed, openPractice, paidLine, payFare, settleRide, whyLine, writeDone } from './main.js?v=47';   // later modules, through the hub
 
 // ---------- game flow ----------
 function start(lv) {
@@ -50,7 +52,7 @@ function start(lv) {
   if (dawn) setDawn(town);   // every place in this town has three stars: it plays at dawn (src/dawn.js); buildScenery put the night back otherwise
   wordsStart(dawn);   // the street's lamps go out, its shop signs go blank: right answers give them back (src/words.js); at dawn they are all lit
   if (L) SAVE.ride++;   // the learner model counts rides, not days
-  reset(); S.mode = 'intro'; S.introT = 0;
+  reset(); S.mode = 'intro'; S.introT = 0; fitView();
   if (dawn) S.dawnCard = town;   // the rumour, resolved, when the camera comes down (src/loop.js)
 }
 // the town's tier prices the rides; endless rides as tier 6
@@ -77,7 +79,9 @@ function reset() {
     // the bus stop at halfway (phase 5): own entries planned, the checkpoint once placed (src/plan.js placeStop), the line after a restart
     ownPlanned: 0, cp: null, introLine: null,
     // the shop's bag (phase 5 item 4, src/items.js): one of each item owned rides along; what was used, and wisps the treats caught
-    carry: carryFrom(SAVE.inv), itemLog: [], treatsN: 0 });
+    carry: carryFrom(SAVE.inv), itemLog: [], treatsN: 0,
+    // writing mode (phase 6): written gaps answered on first rides, right, typos (right with a mark missing)
+    wrote: { n: 0, right: 0, typo: 0 } });
   $('wallet').textContent = '€ 0,00'; $('walletfx').textContent = ''; $('walletfx').className = ''; $('walletpill').classList.remove('shake');
   follower.visible = false; follower.userData.glow.intensity = 0; if (rackGhost) { bike.remove(rackGhost); setRackGhost(null); }
   camera.position.set(0, 22, 14); camera.lookAt(0, 0, -30); camera.fov = 60; camera.updateProjectionMatrix();
@@ -116,7 +120,7 @@ function die() {
 }
 
 function showSummary(won) {
-  S.mode = 'dead'; S.whyT = 0;
+  S.mode = 'dead'; S.whyT = 0; fitView();
   $('s_souls').textContent = L ? `${S.delivered}/${S.deliveriesTotal}` : S.souls; $('s_dist').textContent = Math.round(S.dist) + ' m';
   $('s_good').textContent = S.good; $('s_bad').textContent = S.bad;
   let stars = 0;
@@ -126,6 +130,7 @@ function showSummary(won) {
     stars = ratio >= three && S.lampMin >= 40 ? 3 : ratio >= 0.83 ? 2 : ratio >= 0.66 ? 1 : 0;
     stars = capStars(stars, !!(S.cp && S.cp.used));   // a ride that started again at the bus stop earns two stars at most
     if (stars > (progress[L.id] || 0)) { progress[L.id] = stars; saveProgress(); }
+    if (S.wrote.n && stars > (SAVE.wstars[L.id] || 0)) SAVE.wstars[L.id] = stars;   // writing mode: the ride's stars also count as written stars
   }
   $('sumtitle').textContent = !L ? 'IT HAS YOU.' : !won ? 'IT HAS YOU.' : L.practice ? 'PRACTISED.' : stars ? 'DELIVERED.' : 'NOT ENOUGH.';
   $('stars').textContent = L && won && !L.practice ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '';
@@ -149,6 +154,7 @@ function showSummary(won) {
   const f = FARES.fmtEuro;
   $('s_money').innerHTML = `<div>Fares ${f(S.paid)} · tips ${f(S.tips)} · Tikkie − ${f(S.tikkie)} · missed ${f(S.missed)}</div>`
     + (S.riding ? `<div>Niet afgeleverd · ${f(S.riding.fare)}</div>` : '') + (L && !won ? '<div>Score counts when you get home.</div>' : '')
+    + (S.wrote.n ? `<div>Written tonight: ${S.wrote.right} of ${S.wrote.n} right${S.wrote.typo ? `, ${S.wrote.typo} with a mark missing` : ''}.</div>` : '')
     + (S.due.length ? `<div>From earlier rides: ${S.due.length} back for review, ${S.due.filter(d => d.result === 'right').length} right on the first try.</div>` : '')
     + `<div>${S.cents > 0 ? `${f(S.cents)} into the purse. ` : ''}Purse ${f(SAVE.purse)}.${S.itemLog.length ? ' Used: ' + S.itemLog.map(u => u.id === 'stroop' ? 'the stroopwafel' : u.id === 'bell' ? 'the bell' : u.id === 'treats' ? `the dog treats (${S.treatsN} wisp${S.treatsN === 1 ? '' : 's'})` : 'the crib note').join(', ') + '.' : ''}</div>`;
   $('practice').style.display = L && S.missList.length ? '' : 'none';   // misses: a practice ride of the weakest items
@@ -189,10 +195,14 @@ $('copy').onclick = () => { navigator.clipboard?.writeText($('log').value); $('c
 function resolveFork(gate) {
   const { fork } = gate; gate.resolved = true; S.activeFork = null; S.slowTarget = 1; $('lanes').style.opacity = 0; hideCard();
   const post = gate.posts.find(p => p.lane === S.lane);
-  const chosenIdx = post ? post.oi : -1;
+  // writing mode (phase 6): a written fork's verdict is what he typed (src/match.js), whatever lane he is in
+  const wv = gate.write ? (fork.wv = match(fork.typed || '', wantOf(fork))) : null;
+  if (wv) { writeDone(); gate.posts[0].oi = wv.ok ? fork.a : -1; }
+  const chosenIdx = wv ? (wv.ok ? fork.a : -1) : post ? post.oi : -1;
   const ok = chosenIdx === fork.a;
   const back = fork.entry.again || 0;   // 0 on the item's first ride; 1 or 2 when a miss brought it back (it never counts for stars)
-  S.forkN++; const fresh = noteFork(fork, ok, back, chosenIdx);   // fresh: a miss the end card did not list yet
+  if (wv) noteWrite(fork, wv, back);
+  S.forkN++; const fresh = noteFork(fork, ok, back, wv ? wv.typed : chosenIdx >= 0 ? fork.o[chosenIdx] : '');   // fresh: a miss the end card did not list yet
   if (L && !back && (fork.read || (fork.st && fork.st.forks.length === 1))) {   // the words of the ride, for the end card: words met, words right
     const k = fork.entry.nl, was = S.met.get(k); S.met.set(k, { en: fork.read ? fork.o[fork.a] : fork.entry.en, ok: ok && (!was || was.ok) });
   }
@@ -211,20 +221,21 @@ function resolveFork(gate) {
       if (done) { if (!back) { S.souls++; if (fork.st.wrong === 0) S.delivered++; } hideCard(); const m = settleRide(fork); say(`<b>${fork.entry.nl}</b>`, 'good', whyLine(L ? fork.w : 'Delivered.', m.line), 3.2); speakSeq(m.voice); dropPassenger(); }
       else { say(`<b>${fork.o[fork.a]}</b>`, 'good', null, 1.6); speak(fork.o[fork.a], true); }
     }
+    if (wv && wv.verdict === 'typo') say(`<b>${markedForm(wv.form, wv.typed)}</b>`, 'good', 'Counts. This is how it is written, mark and all.', 3.2);
   } else {
     if (back) S.learn.wrong++; else { S.bad++; S.wrongRow++; }   // a return answered wrong never counts toward the three in a row
     S.streak = 0; S.cleanRow = 0; setFace('ouch', 2.2);
     if (!back) S.lamp = clamp(S.lamp - (L ? 14 : 22), 0, 100);   // review never kills: a return costs no lamp
     S.speed = clamp(S.speed - 3, BASE, MAXS);
     flash('#a01010', 0.45); chime(false); S.stumble = 1;
-    const saidTxt = chosenIdx >= 0 ? fork.o[chosenIdx] : '(geen keuze)', said = chosenIdx >= 0 ? fork.o[chosenIdx] : '';
+    const saidTxt = wv ? wv.typed || '(niets geschreven)' : chosenIdx >= 0 ? fork.o[chosenIdx] : '(geen keuze)', said = wv ? wv.typed : chosenIdx >= 0 ? fork.o[chosenIdx] : '';
     const secs = whyBudget(fork.w); S.learn.whyN++;
     if (fork.read) {
       S.missed += fork.fare;
       whyCard(fork, said, '<span class="no">Geen cent.</span>', secs);
       if (fresh) S.mistakes.push({ said: `"${fork.entry.nl}" read as "${saidTxt}"`, should: `"${fork.o[fork.a]}"`, note: rule.note });
     } else {
-      const wrongSentence = assembled(fork.st, fork.idx, chosenIdx >= 0 ? saidTxt : '___').replace(' …', '');
+      const wrongSentence = assembled(fork.st, fork.idx, chosenIdx >= 0 || said ? saidTxt : '___').replace(' …', '');
       if (fresh) S.mistakes.push({ said: wrongSentence, should: fork.entry.nl, note: rule.note });
       fork.st.chosen.push(fork.o[fork.a]); // the sentence continues with the right word
       fork.st.wrong++; if (fork.st.lostAt < 0) fork.st.lostAt = fork.idx;
@@ -246,9 +257,16 @@ function noteLearn(fork, ok, done) {
   if (!done) return;
   const key = keyOf(fork.entry.nl); if (S.noted.has(key)) return;
   const right = fork.read ? ok : fork.st.wrong === 0, crib = !!(fork.read ? fork.cribbed : fork.st.crib);
+  const wrote = !fork.read && fork.st.wrote > 0 && !fork.st.typo;   // writing mode: every written gap of it right, none a typo: two box steps
   S.noted.set(key, { right: right && !crib, crib, nl: fork.entry.nl, due: !!fork.entry.due });
-  if (right && crib) noteSeen(SAVE.items, key, SAVE.ride); else noteItem(SAVE.items, key, right, SAVE.ride);
+  if (right && crib) noteSeen(SAVE.items, key, SAVE.ride); else noteItem(SAVE.items, key, right, SAVE.ride, wrote ? WRITE_STEPS : 1, wrote);
   if (fork.entry.due) { const d = S.due.find(x => x.key === key); if (d) d.result = right ? (crib ? 'crib' : 'right') : 'wrong'; }
+}
+// writing mode: the ride's count of written gaps (first rides only), and per item whether it was written right or with a typo
+function noteWrite(fork, wv, back) {
+  if (fork.st) { if (wv.verdict === 'right') fork.st.wrote = (fork.st.wrote || 0) + 1; else if (wv.verdict === 'typo') fork.st.typo = true; }
+  if (back) return;
+  S.wrote.n++; if (wv.ok) S.wrote.right++; if (wv.verdict === 'typo') S.wrote.typo++;
 }
 // the fare line of a ride settled on a wrong answer: the struck fare and what was paid, or the refusal
 function settledHtml(st, m) {
@@ -258,14 +276,14 @@ function settledHtml(st, m) {
 }
 // every fork, for the end card: first rides per task (the weakest rule), each missed fork once, and how its return went.
 // Returns true for a miss not listed yet (the vault log takes the same ones)
-function noteFork(fork, ok, back, chosenIdx) {
+function noteFork(fork, ok, back, said) {
   const origin = fork.entry.origin || fork.entry, task = fork.taskId || 'word';
   if (!back) { const t = S.tally[task] || (S.tally[task] = { tried: 0, missed: 0 }); t.tried++; if (!ok) t.missed++; }
   if (back && fork.idx === 0) { const r = S.learn.log.find(x => x.entry === fork.entry); if (r) r.gap = S.forkN - r.at - 1; }   // other forks between the miss and its return
   const m = S.missList.find(x => x.origin === origin && x.idx === fork.idx);
   if (ok) { if (m && back) m.again = 'right'; return false; }
   if (m) { if (back) m.again = 'wrong'; return false; }
-  S.missList.push({ origin, idx: fork.idx, task, nl: fork.entry.nl, right: fork.o[fork.a], said: chosenIdx >= 0 ? fork.o[chosenIdx] : '', why: fork.w || '', again: '', first: !back });
+  S.missList.push({ origin, idx: fork.idx, task, nl: fork.entry.nl, right: fork.o[fork.a], said, why: fork.w || '', again: '', first: !back, wrote: !!fork.wv });
   return true;
 }
 // a missed item goes back in the queue (PLAN.md 3a): after 3 to 5 other forks, a second miss in the last quarter, at most twice,

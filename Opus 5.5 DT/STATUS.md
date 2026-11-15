@@ -1,4 +1,4 @@
-# Status: what is live, what is pending (12 November 2026)
+# Status: what is live, what is pending (15 November 2026)
 
 Play: https://sscleves.github.io/NachTrit/ (hard-refresh once after a release; the version number is
 in index.html as NR_VERSION). Santi is testing this week; the live site is frozen after the
@@ -58,6 +58,18 @@ Phase 5 item 3, the Amsterdam ending as Santi decided it on 15 Nov (`reports/dt-
 - Plays once, before the end card, the first time level 130 is delivered; Escape skips it; the map then has "Watch the
   ending". The panel with the Tikkie reads the shop's `tikkie` flag when the shop lands. `?ending=N` plays it from panel N.
 - Seeded rides of levels 1 and 75 unchanged; the intro sheet passes; draw calls under 300.
+## On branch `dt/typing`, waiting for the GPU check and merge (NR_VERSION 45)
+
+Phase 6, writing mode (`reports/dt-typing.md`).
+- On the mission card, "Signs or writing": steer (default), write the Spelling forms, also de/het and words already known,
+  or every one-word gap. The card's gap becomes a text field; Enter sends and rides on, Esc gives up. One sign over the road
+  shows what he wrote.
+- The matcher (`src/match.js`, 74 test cases): case, space, final punctuation and the kind of apostrophe do not count; a
+  missing accent or trema, or y for ij, is a typo (counts, shown with the mark, one box); anything else is wrong, with the
+  differing letters marked on the why card. A clean written answer moves the item two boxes.
+- Writing progress is in the save (`settings.write`, written stars, times written per item); the paste code stays readable
+  both ways. With writing off, the seeded rides of levels 1 and 75 are identical to main.
+- Two-word gaps and whole sentences are not written yet. Speaking is out (IDEAS.md).
 
 ## On branch `dt/payoff`, waiting for the GPU check and merge (NR_VERSION 44)
 

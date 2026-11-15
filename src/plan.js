@@ -3,6 +3,7 @@
 // uses are in forks.js (the level queue), reading.js (budget, legibility) and tasks.js (the task label). A missed item that
 // comes back (src/review.js, put in the queue by src/flow.js) rides on review road: a quiet stretch, half fare.
 import { taskOf } from './tasks.js?v=47';
+import { isWritten, WRITE_FARE, writeBudget } from './write.js?v=47';
 import { halfway, ownDraws } from './payoff.js?v=47';
 import { legDist, READ_AHEAD, readBudget, wordsIn } from './reading.js?v=47';
 import { clamp, FARES, LOOK, pick, rnd, ROAD_W, THREE } from './engine.js?v=47';
@@ -15,7 +16,7 @@ import { footprint, scenery } from './scenery.js?v=47';
 import { bigSign, G, labelTexture, signFit, signpost } from './signs.js?v=47';
 import { ghostFigure } from './cast.js?v=47';
 import { cart, fence, HINT_HALO_MAT, puddle, roadArrow, TEACH_HALO_MAT, wisp, zombie, zombieBike } from './zombies.js?v=47';
-import { BASE, L, LANE_X, S } from './state.js?v=47';
+import { BASE, keyOf, L, LANE_X, S, SAVE } from './state.js?v=47';
 
 // itemToEntry and levelQueue (level items to the entries the planner rides) are in src/forks.js
 
@@ -31,13 +32,14 @@ function add(obj, d, lane, type, extra = {}) {
   const o = Object.assign({ mesh: obj, d, lane, type, hit: false, bx }, extra);
   S.objs.push(o); return o;
 }
-function planFiller(len, quiet) {
+function planFiller(len, quiet, tail = 0) {
   const start = S.planCursor, end = start + len;
   if (quiet) { S.planCursor = end; return; }   // review road: nothing to dodge and nothing to collect, the lamp holds there
   let d = start + 10;
   while (d < end - 8) {
     const gap = 11 + S.speed * 0.5;
-    const obRate = !L ? 0.72 : L.obstacles === 'none' ? 0 : L.obstacles === 'puddles' ? 0.35 : L.obstacles === 'light' ? 0.5 : 0.72;
+    // tail: before a written fork the last metres hold wisps but nothing to dodge (its card, and the field, may come up there)
+    const obRate = d >= end - 8 - tail ? 0 : !L ? 0.72 : L.obstacles === 'none' ? 0 : L.obstacles === 'puddles' ? 0.35 : L.obstacles === 'light' ? 0.5 : 0.72;
     if (S.wispEasy && d < 200) {   // tier 1, the first 200 m: the first wisps are unmissable, in the lane he starts in
       for (let i = 0; i < 5; i++) add(wisp(), d + i * 2.2, LANE_X.length === 2 ? 0 : 1, 'wisp');
     } else if (Math.random() < obRate) {
@@ -72,6 +74,23 @@ function signFrac(p) {
 // ---------- reading time: every fork's signs stay legible for its budget, at any tier's speed ----------
 // READ_THR, READ_AHEAD, HOLD_AT, wordsIn, readBudget and legDist are in src/reading.js
 // TASKS and taskOf (the fork's task label) are in src/tasks.js
+// ---------- writing mode (PLAN.md phase 6): which forks he writes instead of steering (the rules: src/write.js) ----------
+// the ladder's step for this ride: settings.write, never on the first ride's teaching forks
+const writeLevel = () => L && S.teachPlan <= 0 ? SAVE.settings.write || 0 : 0;
+// a word, look or listen item counts as known once it was right on a first try (he cannot write a word he never met)
+const knownItem = e => { const r = SAVE.items[keyOf(e.nl)]; return !!(r && r[2] > 0); };
+// is this fork written? Decided once, when it is planned; fork.write holds the kind ('' steered)
+function writeOf(fork) {
+  if (fork.write != null) return fork.write;
+  const lv = writeLevel(), e = fork.entry || {};
+  return (fork.write = lv && isWritten(fork, lv, (e.word || e.look || e.listen) ? knownItem(e) : false) ? 'yes' : '');
+}
+// will any fork of this entry be written? (the filler before it keeps a quiet tail, the fare is higher)
+function entryWrites(e) {
+  if (!writeLevel() || e.read) return false;
+  return (e.parts || []).some(p => typeof p !== 'string' && writeOf({ entry: e, o: p.o, a: p.a, r: p.r, task: p.task, taskId: taskOf({ entry: e, o: p.o, a: p.a, r: p.r, task: p.task }), read: false }));
+}
+const WRITE_TAIL = 30, WRITE_SIGN = '…';
 // the fork's reading plan, before it is placed: the options it shows, its budget, where it reads, where it slows, where the card comes up
 function planFork(fork) {
   if (fork.plan) return fork.plan;
@@ -84,9 +103,10 @@ function planFork(fork) {
   fork.taskId = taskOf(fork);
   if (L && !S.tasksSeen.has(fork.taskId)) { S.tasksSeen.add(fork.taskId); fork.firstTask = true; }   // planned in ride order: the first of its kind this level
   const scale = S.fareTier === 1 && L ? 1.3 : 1;
-  const fits = fork.o.map(signFit);
+  const wr = !!writeOf(fork);   // written: one sign, and the budget covers typing the right form too
+  const fits = wr ? [signFit(WRITE_SIGN)] : fork.o.map(signFit);
   const em = Math.min(...fits.map(f => f.px)) / 250 * 1.02 * scale;
-  const budget = fork.budget = readBudget(fork), legD = legDist(em);
+  const budget = fork.budget = wr ? writeBudget(fork, readBudget(fork)) : readBudget(fork), legD = legDist(em);
   const vc = Math.max(S.speed, BASE) * 0.85, vPlan = Math.max(0.3, (legD - READ_AHEAD) / budget);
   const teach = S.teachPlan > 0, minSlow = teach || fork.firstTask ? 30 : S.fareTier === 1 && L ? 22 : 13;
   const slowD = Math.max(minSlow, legD + Math.max(0, vc - vPlan) / 3 + 2);   // S.slow eases at rate 3: about (vc - vPlan) / 3 m to settle
@@ -109,6 +129,7 @@ function planSentence(entry) {
   const st = { entry, chosen: [], forks: entry.parts.filter(p => typeof p !== 'string'), wrong: 0, fare: FARES.fareFor(entry, S.fareTier) || 0, lostAt: -1 };
   if (entry.again) st.fare = FARES.halfFare(st.fare);   // a returned item pays half
   st.fare *= S.fareK;   // a trophy ride pays double
+  if (entryWrites(entry)) st.fare = Math.round(st.fare * WRITE_FARE);   // a written gap pays half as much again (BACKLOG A2)
   if (entry.look) { // the thing stands beside the road, the signs come right after it
     const d0 = S.planCursor + 16; const pr = PROPS[entry.prop] || PROPS.boom; const side = entry.side === 'links' ? -1 : 1;
     const mesh = pr.make(entry.value); if (pr.scale) mesh.scale.setScalar(pr.scale); if (mesh.userData.faceRoad) mesh.rotation.y = side < 0 ? Math.PI : 0; if (entry.prop === 'water' && side > 0) mesh.rotation.y = Math.PI;
@@ -124,7 +145,7 @@ function planSentence(entry) {
     S.planCursor = d0 + 14 + 10; return;
   }
   const d0 = S.planCursor + 12;
-  const forks = st.forks.map((f, i) => ({ entry, st, idx: i, o: f.o, a: f.a, r: f.r, w: f.w, task: f.task, read: false, fixed: !!f.fixed }));
+  const forks = st.forks.map((f, i) => ({ entry, st, idx: i, o: f.o, a: f.a, r: f.r, w: f.w, task: f.task, read: false, fixed: !!f.fixed, accept: f.accept }));
   forks.forEach(planFork); st.fork0 = forks[0];
   // the passenger stands before the slow zone; each later gate far enough on to slow for its own signs
   const g = ghostFigure(); add(g, d0, null, 'passenger', { st, bx: ROAD_W / 2 + 1.0 });
@@ -144,6 +165,13 @@ function placeFork(fork, d) {
   const lanes = fork.fixed ? allLanes.slice(0, n) : allLanes.slice().sort(() => Math.random() - 0.5).slice(0, n);
   const order = fork.fixed ? fork.o.map((t, i) => i) : fork.o.map((t, i) => i).sort(() => Math.random() - 0.5);
   const posts = [];
+  if (writeOf(fork)) {   // written: one sign over the middle of the road that shows what he wrote once he sends it; every lane rides through
+    const sp = signpost(WRITE_SIGN, P.fits[0]);
+    if (S.fareTier === 1 && L) sp.scale.setScalar(1.3);
+    posts.push(add(sp, d, null, 'sign', { fork, oi: -1, bx: 0 }));
+    S.objs.push({ mesh: null, d, lane: null, type: 'gate', gate: { fork, d, posts, armed: false, resolved: false, teach: false, hold: false, write: true, budget: P.budget, legD: P.legD, slowD: P.slowD, armD: P.armD, legT: 0, legOn: false, laneN0: 0, inT: 0 } });
+    return;
+  }
   lanes.forEach((lane, k) => {
     const oi = order[k];
     const sp = signpost(fork.o[oi], P.fits[oi]);
@@ -163,7 +191,7 @@ function plan() {
     if (!L) { planFiller(rnd(55, 85)); planSentence(nextEntry()); continue; }
     if (S.queue.length) {   // 0.1 s a word over four at the level's speed: long sentences never back to back
       const len = rnd(L.filler[0], L.filler[1]) + Math.max(0, (S.lastWords || 0) - 4) * 0.1 * BASE, e = S.queue.shift(), from = S.planCursor;
-      planFiller(len, !!e.again); planSentence(e); S.plannedN++;
+      planFiller(len, !!e.again, entryWrites(e) ? WRITE_TAIL : 0); planSentence(e); S.plannedN++;
       if (e.again) S.reviewRoad.push([from, S.planCursor]);   // the road a return adds: the lamp does not drain on it (src/loop.js)
       else if (++S.ownPlanned === halfway(S.deliveriesTotal) && !S.cp && S.deliveriesTotal >= 4) placeStop(S.planCursor + 4, false);   // halfway: the bus stop (phase 5)
       continue;

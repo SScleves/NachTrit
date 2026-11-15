@@ -89,7 +89,7 @@ test('paste code: a code made before the shop (no purse, no bag at the end) load
     const CS = globalThis.CompressionStream; globalThis.CompressionStream = undefined;
     try {
       const raw = await encodeCode(s, keys), b64 = raw.slice(5).replace(/-/g, '+').replace(/_/g, '/');
-      const all = Uint8Array.from(Buffer.from(b64, 'base64')), body = all.subarray(0, all.length - 4 - 2);   // drop purse 0 and an empty bag: two bytes
+      const all = Uint8Array.from(Buffer.from(b64, 'base64')), body = all.subarray(0, all.length - 4 - 3);   // drop purse 0, an empty bag and the writing section (an empty wstars map, no items): three bytes
       const old = new Uint8Array(body.length + 4); old.set(body); new DataView(old.buffer).setUint32(body.length, fnv(body));
       const code = 'NR1r.' + Buffer.from(old).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       const got = await decodeCode(code, keys);
@@ -139,6 +139,27 @@ test('paste code: odd numbers, keys no longer in the content, and the raw form w
   const CS = globalThis.CompressionStream; globalThis.CompressionStream = undefined;
   try { const raw = await encodeCode(n, keys); assert.match(raw, /^NR1r\./); assert.deepEqual(await decodeCode(raw, keys), n); }
   finally { globalThis.CompressionStream = CS; }
+});
+test('writing mode (phase 6): wstars and the times written right go through normalize, the file and the code', async () => {
+  const keys = index().keys, s = emptySave();
+  s.settings = { voice: 1, write: 3 }; s.wstars = { 1: 2, 75: 3, junk: 9 };
+  s.items = { [keys[0]]: [5, 4, 4, 9, 3], [keys[1]]: [2, 2, 1, 9], [keys[2]]: [3, 3, 2, 9, 7], gone12: [4, 3, 3, 8, 1] };
+  const n = normalize(s);
+  assert.deepEqual(n.wstars, { 1: 2, 75: 3 }, 'stars 0 to 3 only');
+  assert.deepEqual(n.items[keys[2]], [3, 3, 2, 9, 2], 'written right is never more than right');
+  assert.deepEqual(n.items[keys[1]], [2, 2, 1, 9], 'no fifth number until he writes one right');
+  assert.deepEqual(fromFile(toFile(n)), n);
+  assert.deepEqual(await decodeCode(await encodeCode(n, keys), keys), n);
+});
+test('a paste code made before writing mode still loads (it ends before the writing section)', async () => {
+  const keys = index().keys, s = emptySave(); s.stars = { 1: 3 }; s.ride = 4;
+  const CS = globalThis.CompressionStream; globalThis.CompressionStream = undefined;
+  let raw; try { raw = await encodeCode(s, keys); } finally { globalThis.CompressionStream = CS; }
+  const all = Buffer.from(raw.slice(5).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  const body = all.subarray(0, all.length - 4 - 1);   // no items: the writing section is one byte, an empty wstars map
+  const old = Buffer.alloc(body.length + 4); body.copy(old); old.writeUInt32BE(fnv(body), body.length);
+  const back = await decodeCode('NR1r.' + old.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), keys);
+  assert.deepEqual(back, normalize(s));
 });
 test('paste code: a cut code, another game\'s text, and a code from other content are refused in plain words', async () => {
   const s = veteran(), keys = index().keys, code = await encodeCode(s, keys);

@@ -54,6 +54,8 @@ const saveProgress = persist, saveScores = persist;
 const flag = f => SAVE.flags[f] || 0;
 function setFlag(f, v) { if (flag(f) === v) return; SAVE.flags[f] = v; persist(); }
 S.voice = SAVE.settings.voice !== 0;
+// ?write=0..3 sets writing mode's step (src/write.js), as the mission card does, for the qa tools and a quick look
+{ const w = new URLSearchParams(location.search).get('write'); if (w != null && /^[0-3]$/.test(w)) SAVE.settings.write = +w; }
 // the learner model is noted fork by fork and written at the end of a ride; a page closed mid-ride keeps what it had
 addEventListener('pagehide', persist);
 addEventListener('visibilitychange', () => { if (document.hidden) persist(); });

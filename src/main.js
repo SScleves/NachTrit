@@ -30,6 +30,7 @@ export * from './hud.js?v=47';
 export * from './audio.js?v=47';
 export * from './speech.js?v=47';
 export * from './input.js?v=47';
+export * from './writeui.js?v=47';
 export * from './intro.js?v=47';
 export * from './cine.js?v=47';
 export * from './ending.js?v=47';

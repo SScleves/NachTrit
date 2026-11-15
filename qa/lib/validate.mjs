@@ -29,6 +29,17 @@ export function checkLevel(lv, { towns, RULES, ids, both } = {}) {
     const key = kind + ':' + (it.nl || it.en); if (seen.has(key)) W.push(`${tag}: duplicate of item ${seen.get(key)} (${key})`); else seen.set(key, n);
     if (both && both.size) for (const t of testedNouns(it)) if (both.has(t.noun)) E.push(`${tag}: ${t.how} tests ${t.noun}, which takes both de and het (qa/data/dehet-both.txt); a right answer would be marked wrong`);
     for (const k of ['nl', 'en']) bang(it[k], tag); if (kind !== 'build') bang(it.w, tag);
+    // writing mode (PLAN.md phase 6): accept lists other spellings the matcher takes as right; on an item for word, look, listen
+    // and de/het items, on the fork for build items. Never one of the fork's wrong options, never the answer itself
+    const acceptOk = (acc, right, wrong, where) => {
+      if (acc === undefined) return;
+      if (!Array.isArray(acc) || !acc.length || !acc.every(x => typeof x === 'string' && x.trim())) { E.push(`${where}: accept must be a list of spellings`); return; }
+      const f = x => String(x).trim().toLowerCase();
+      for (const x of acc) { bang(x, where); if (f(x) === f(right)) W.push(`${where}: accept repeats the answer ${x}`); if (wrong.some(w => f(w) === f(x))) E.push(`${where}: accept ${x} is also a wrong option`); }
+    };
+    if (kind !== 'build' && kind !== 'read') acceptOk(it.accept, kind === 'dehet' ? it.art : it.nl, it.wrong ? [it.wrong] : [], tag);
+    if (kind === 'read' && it.accept !== undefined) E.push(`${tag}: a reading is never written; accept does not apply`);
+    if (kind === 'build') for (const p of it.parts) if (typeof p !== 'string' && Array.isArray(p.o)) acceptOk(p.accept, p.o[p.a], p.o.filter((x, i) => i !== p.a), tag);
     if (kind === 'word') { if (!it.nl) E.push(`${tag}: word without nl`); if (/^the /i.test(it.w || '') && !/^(de|het) /.test(it.nl || '')) W.push(`${tag}: "${it.w}" has no article in "${it.nl}"`); if (it.wrong && it.wrong === it.nl) E.push(`${tag}: wrong equals nl`); }
     if (kind === 'dehet') { if (!['de', 'het'].includes(it.art)) E.push(`${tag}: art must be de or het`); if (!it.nl || !it.en) E.push(`${tag}: dehet needs nl and en`); }
     if (kind === 'look') { if (!PROPS.includes(it.prop)) E.push(`${tag}: unknown prop ${it.prop}`); if (!it.nl || !it.en) E.push(`${tag}: look needs nl and en`); }

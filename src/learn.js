@@ -25,13 +25,17 @@ export const itemKey = (nl, idOf) => parseInt(idOf('', normNl(nl)).slice(0, 9), 
 /** a record's share right on the first try @param {number[]} r */
 const share = r => r[1] ? r[2] / r[1] : 0;
 
-/** one first try of an item in a ride: seen, right, the box, the ride. Returns the record
- * @param {Object<string, number[]>} items @param {string} key @param {boolean} right @param {number} ride */
-export function noteItem(items, key, right, ride) {
+/** one first try of an item in a ride: seen, right, the box, the ride. Returns the record.
+ * steps: boxes a right answer moves (2 when he wrote it in writing mode, PLAN.md phase 6: production is stronger evidence).
+ * written: he wrote it right; the record then carries a fifth number, times written right (absent until the first time)
+ * @param {Object<string, number[]>} items @param {string} key @param {boolean} right @param {number} ride
+ * @param {number} [steps] @param {boolean} [written] */
+export function noteItem(items, key, right, ride, steps = 1, written = false) {
   const r = items[key] || (items[key] = [1, 0, 0, ride]);
   r[1]++;
-  if (right) { r[2]++; r[0] = Math.min(5, r[0] + 1); } else r[0] = 1;
+  if (right) { r[2]++; r[0] = Math.min(5, r[0] + steps); } else r[0] = 1;
   r[3] = ride;
+  if (right && written) r[4] = (r[4] || 0) + 1;
   return r;
 }
 /** an item answered with the crib note (src/items.js): seen and the ride noted, the box where it was, never right on the first
