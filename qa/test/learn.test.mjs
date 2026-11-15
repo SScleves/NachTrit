@@ -135,6 +135,9 @@ test('bookWords: counts only the words met, filters by town and strength', () =>
   assert.deepEqual(bookWords(items, ix, entryText, { box: 3 }).map(w => w.nl), ['het huis']);
   assert.deepEqual(bookWords(items, ix, entryText, { town: 'gouda' }), []);
   assert.equal(bookWords({ zzzzzz: [1, 1, 0, 1] }, ix, entryText).length, 0, 'a key no longer in the content is kept in the save but not listed');
+  const wk = Object.keys(items).find(x => bookWords(items, ix, entryText).some(w => w.key === x));
+  assert.equal(bookWords(items, ix, entryText).find(w => w.key === wk).written, 0, 'never written: 0');
+  assert.equal(bookWords({ ...items, [wk]: [...items[wk].slice(0, 4), 3] }, ix, entryText).find(w => w.key === wk).written, 3, 'the fifth number: times written right');
 });
 test('ruleRows: the three weakest on top (seen 3 or more), the rest by how often they came up', () => {
   const rules = { v2: [10, 4], dehet: [8, 7], woord: [30, 29], perf: [3, 0], sep: [2, 0], aux: [5, 5], imp: [6, 3] };

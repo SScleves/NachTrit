@@ -119,7 +119,7 @@ export function buildIndex(levels, towns, townOf, keyOf, textOf) {
 export const meaningOf = it => it.read && it.o ? it.o[it.a || 0] : it.dehet ? it.en : it.w || it.en || '';
 
 /**
- * @typedef {{ key: string, nl: string, en: string, town: string, box: number, seen: number, right: number }} BookWord
+ * @typedef {{ key: string, nl: string, en: string, town: string, box: number, seen: number, right: number, written: number }} BookWord (written: times written right in writing mode, 0 if never)
  */
 /** the word book's list: every word met (a key in the model whose text is a word somewhere in the content), in play order.
  * Filters: town id, strength (the box, 1 to 5). nl is the content's Dutch with its article (textOf), en its meaning
@@ -132,7 +132,7 @@ export function bookWords(items, index, textOf, filter = {}) {
     if (!r || !row.word) continue;
     if (filter.town && row.wordTown !== filter.town) continue;
     if (filter.box && r[0] !== filter.box) continue;
-    out.push({ key: row.key, nl: textOf(row.word), en: meaningOf(row.word), town: row.wordTown, box: r[0], seen: r[1], right: r[2] });
+    out.push({ key: row.key, nl: textOf(row.word), en: meaningOf(row.word), town: row.wordTown, box: r[0], seen: r[1], right: r[2], written: r[4] || 0 });
   }
   return out;
 }
