@@ -6,8 +6,9 @@
 // purse is the money the rides earned, in cents, less what the shop took; inv counts what the player owns of each item.
 // Writing mode (PLAN.md phase 6) keeps its progress here too: the stars of rides written (wstars) and, per item, the times written right (a fifth number).
 // Pure: no window, no localStorage of its own. The game passes window.localStorage in (src/state.js); the unit tests pass a
-// Map. The old keys are read on every load and merged in (the higher number wins), and written next to the save, so a
-// player who goes back to an older page keeps his stars. Drop that mirror one version after this one (BACKLOG A4).
+// Map. The old keys are read on every load and merged in (the higher number wins), so a player from before the save, or one
+// who played on an older page, loses nothing. They were mirrored for one version (NR_VERSION 42 to 48); since phase 8 the
+// save no longer writes them: a write removes them, once their numbers are in the save (BACKLOG A4).
 // Export: a JSON file (the save as it is) and a paste code (packed, deflated, base64url; encodeCode, decodeCode).
 
 export const SAVE_KEY = 'nachtrit.save';
@@ -112,18 +113,15 @@ export function loadSave(store) {
   return { save: mergeOld(had ? normalize(raw) : emptySave(), old), migrated: !had && oldHas };
 }
 
-/** write the save, and the old keys next to it for one version (an older page still reads them). false when storage refused
+/** write the save. The old keys are not written any more (the mirror ran for one version, BACKLOG A4): their numbers were
+ * merged in when the save was read, so a write removes them and they cannot bring back what the save has since let go
+ * (unlock off, an imported save). false when storage refused
  * @param {Store | null} store @param {Save} s */
 export function writeSave(store, s) {
   if (!store) return false;
   try {
     store.setItem(SAVE_KEY, JSON.stringify(s));
-    store.setItem(OLD.progress, JSON.stringify(s.stars)); store.setItem(OLD.scores, JSON.stringify(s.scores));
-    for (const f of FLAGS) {
-      const v = s.flags[f] || 0;
-      if (!v) store.removeItem(OLD[f]);
-      else store.setItem(OLD[f], f === 'intro' ? (v === 2 ? 'full' : 'short') : f === 'lost' ? String(v) : '1');
-    }
+    for (const k of Object.values(OLD)) store.removeItem(k);
     return true;
   } catch (e) { return false; }
 }

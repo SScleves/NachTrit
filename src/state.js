@@ -47,7 +47,7 @@ function setLaneX(x) { LANE_X = x; }
 function setSpeeds(base, maxs) { BASE = base; MAXS = maxs; }
 // ---------- the save ----------
 const STORE = (() => { try { return window.localStorage; } catch (e) { return null; } })();
-const SAVE = loadSave(STORE).save;   // the old keys (nachtrit.progress, .scores, .intro, ...) are merged in on every load, for one version
+const SAVE = loadSave(STORE).save;   // the old keys (nachtrit.progress, .scores, .intro, ...) are merged in on load; a write removes them (src/save.js)
 const progress = SAVE.stars, scores = SAVE.scores;   // the same objects as in the save: an import refills them in place
 function persist() { return writeSave(STORE, SAVE); }
 const saveProgress = persist, saveScores = persist;

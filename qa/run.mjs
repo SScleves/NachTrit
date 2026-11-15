@@ -63,7 +63,7 @@ async function playLevel(n) {
     await page.waitForTimeout(90);
   }
   run.perf = await fps(3000).catch(() => null);
-  run.result = await page.evaluate(() => ({ mode: NR.mode, dist: Math.round(NR.dist), delivered: NR.delivered + '/' + NR.deliveriesTotal, good: NR.good, bad: NR.bad, lampMin: Math.round(NR.lampMin), title: document.getElementById('sumtitle').textContent, stars: document.getElementById('stars').textContent, progress: localStorage.getItem('nachtrit.progress') }));
+  run.result = await page.evaluate(() => ({ mode: NR.mode, dist: Math.round(NR.dist), delivered: NR.delivered + '/' + NR.deliveriesTotal, good: NR.good, bad: NR.bad, lampMin: Math.round(NR.lampMin), title: document.getElementById('sumtitle').textContent, stars: document.getElementById('stars').textContent, progress: JSON.stringify((JSON.parse(localStorage.getItem('nachtrit.save') || '{}').stars) || {}) }));
   run.frames.push(await shot(`L${n}-end`)); run.err = await errBox();
   report.runs.push(run); log(`level ${n}:`, JSON.stringify(run.result), run.perf ? `fps ${run.perf.fps} worst ${run.perf.worstMs}ms` : '', run.err ? 'ERR ' + run.err : '');
 }

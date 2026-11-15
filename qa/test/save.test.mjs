@@ -34,23 +34,21 @@ test('migration: the live site\'s keys load without loss', () => {
   assert.equal(save.v, 1); assert.equal(save.ride, 0); assert.deepEqual(save.items, {});
   assert.ok(Object.values(save.stars).every(v => typeof v === 'number'));
 });
-test('migration: after the first write the save exists, the old keys stay readable and say the same', () => {
+test('migration: after the first write the save holds everything and the old keys are gone (no mirror since phase 8)', () => {
   const st = new Store(LIVE), { save } = loadSave(st);
   save.stars[6] = 2; save.scores[6] = 1999; save.ride = 1;
   assert.ok(writeSave(st, save));
   assert.ok(st.getItem(SAVE_KEY));
-  assert.deepEqual(JSON.parse(st.getItem(OLD.progress)), save.stars, 'an older page reads its stars from nachtrit.progress');
-  assert.deepEqual(JSON.parse(st.getItem(OLD.scores)), save.scores);
-  for (const k of ['intro', 'taught', 'go', 'lamphint', 'unlock', 'lost']) assert.equal(st.getItem(OLD[k]), LIVE[OLD[k]], k);
+  for (const k of Object.values(OLD)) assert.equal(st.getItem(k), null, k + ' is not written any more');
   const again = loadSave(st);
   assert.equal(again.migrated, false); assert.deepEqual(again.save, save, 'loading twice changes nothing');
+  assert.deepEqual(again.save.flags, { intro: 1, taught: 1, go: 1, lamphint: 1, unlock: 1, lost: 2 }, 'the flags live on in the save');
 });
-test('migration: stars and scores earned on an older page after the save existed are merged in (higher wins)', () => {
+test('migration: stars and scores an older page wrote to the old keys after the save existed are still merged in (higher wins)', () => {
   const st = new Store(LIVE); const { save } = loadSave(st); writeSave(st, save);
-  const p = JSON.parse(st.getItem(OLD.progress)); p[4] = 3; p[7] = 1; st.setItem(OLD.progress, JSON.stringify(p));   // the old page wrote here
-  const s = JSON.parse(st.getItem(OLD.scores)); s[4] = 100; st.setItem(OLD.scores, JSON.stringify(s));
+  st.setItem(OLD.progress, JSON.stringify({ 4: 3, 7: 1 })); st.setItem(OLD.scores, JSON.stringify({ 4: 100 }));   // the old page wrote here
   const { save: m } = loadSave(st);
-  assert.equal(m.stars[4], 3); assert.equal(m.stars[7], 1); assert.equal(m.scores[4], 1803, 'a lower old score does not win');
+  assert.equal(m.stars[4], 3); assert.equal(m.stars[7], 1); assert.equal(m.stars[1], 3); assert.equal(m.scores[4], 1803, 'a lower old score does not win');
 });
 test('migration: intro full, the qa tools\' "1", and nothing at all', () => {
   assert.equal(fromOld(k => k === OLD.intro ? 'full' : null).flags.intro, 2);

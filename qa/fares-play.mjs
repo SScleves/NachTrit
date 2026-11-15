@@ -88,7 +88,7 @@ const r = await page.evaluate(() => {
     summary: document.getElementById('summary').style.display, title: document.getElementById('sumtitle').textContent,
     wallet: document.getElementById('s_wallet').textContent, score: document.getElementById('s_score').textContent, best: document.getElementById('s_best').textContent,
     money: document.getElementById('s_money').textContent, hudWallet: document.getElementById('wallet').textContent,
-    scores: localStorage.getItem('nachtrit.scores'), progress: localStorage.getItem('nachtrit.progress'),
+    scores: JSON.stringify((JSON.parse(localStorage.getItem('nachtrit.save') || '{}').scores) || null), progress: JSON.stringify((JSON.parse(localStorage.getItem('nachtrit.save') || '{}').stars) || null),
     fmt: window.FARES.fmtEuro(NR.cents),
   };
 });
@@ -132,8 +132,8 @@ check('summary Wallet shows the cents', r.wallet === r.fmt, { wallet: r.wallet, 
 check('HUD wallet caught up', r.hudWallet === r.fmt, r.hudWallet);
 check('summary Score is NRfare().score', +r.score === f.score && f.score > 0, { shown: r.score, score: f.score });
 check('Best equals the score on a first won run', +r.best === f.score, r.best);
-check('nachtrit.scores saved the level', JSON.parse(r.scores || '{}')['1'] === f.score, r.scores);
-check('nachtrit.progress is numbers only', Object.values(JSON.parse(r.progress || '{}')).every(v => typeof v === 'number'), r.progress);
+check('the save kept the level\'s score', JSON.parse(r.scores || '{}')['1'] === f.score, r.scores);
+check('the save\'s stars are numbers only', Object.values(JSON.parse(r.progress || '{}')).every(v => typeof v === 'number'), r.progress);
 check('summary money line', /^Fares € \d+,\d\d · tips € \d+,\d\d · Tikkie − € \d+,\d\d · missed € \d+,\d\d/.test(r.money), r.money);
 const paidEvents = ev.filter((e, i) => i > 0 && e.paid > ev[i - 1].paid);
 // the base game (08f4c1a, no fares) compiles one program around the first two deliveries, so the baseline is the third paid one

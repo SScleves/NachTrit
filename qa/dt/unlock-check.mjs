@@ -12,7 +12,7 @@ const look = async (q) => {
   await p.goto(base + q); await p.waitForFunction(() => window.NR); await p.waitForTimeout(900);
   return p.evaluate(() => ({ towns: document.querySelectorAll('#nl .town').length, locked: document.querySelectorAll('#nl .town.locked').length,
     places: document.querySelectorAll('#town .place').length, placesLocked: document.querySelectorAll('#town .place.locked').length,
-    flag: localStorage.getItem('nachtrit.unlock'), progress: localStorage.getItem('nachtrit.progress') }));
+    flag: (JSON.parse(localStorage.getItem('nachtrit.save') || '{}').flags || {}).unlock, progress: JSON.stringify((JSON.parse(localStorage.getItem('nachtrit.save') || '{}').stars) || {}) }));
 };
 for (const [label, q] of [['fresh player', '?map=1'], ['?unlock=1', '?unlock=1&map=1'], ['remembered', '?map=1'], ['amsterdam card', '?map=amsterdam'], ['?unlock=0', '?unlock=0&map=1']])
   console.log(label.padEnd(15), JSON.stringify(await look(q)));

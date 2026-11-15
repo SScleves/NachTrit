@@ -46,10 +46,10 @@ for (let f = 1; f <= 4; f++) {   // ride to each of the first forks, look at it 
   await pilot();
   for (let i = 0; i < 200 && await p.evaluate(() => NR.activeFork && !NR.activeFork.resolved); i++) { await pilot(); await p.evaluate(() => NRstep(6)); }
 }
-log('taught', await p.evaluate(() => ({ key: localStorage.getItem('nachtrit.taught'), taught: NR.taught })));
+log('taught', await p.evaluate(() => ({ key: (JSON.parse(localStorage.getItem('nachtrit.save') || '{}').flags || {}).taught, taught: NR.taught })));
 // the lamp toast: drop the lamp under half once
 await p.evaluate(() => { NR.lamp = 45; for (let i = 0; i < 40 && !/lamp is going/.test(document.getElementById('toast').textContent); i++) { NR.lamp = Math.min(NR.lamp, 45); NRstep(15); } });
-log('lamp toast', await p.evaluate(() => ({ text: document.getElementById('toast').textContent, key: localStorage.getItem('nachtrit.lamphint') })));
+log('lamp toast', await p.evaluate(() => ({ text: document.getElementById('toast').textContent, key: (JSON.parse(localStorage.getItem('nachtrit.save') || '{}').flags || {}).lamphint })));
 await snap('6-lamp-toast');
 // ride home on autopilot
 for (let i = 0; i < 900 && await p.evaluate(() => NR.mode === 'ride'); i++) { await pilot(); await p.evaluate(() => { const g = NR.activeFork; if (g) { const q = g.posts.find(x => x.oi === g.fork.a); if (q) NR.lane = q.lane; } NR.lamp = Math.max(NR.lamp, 60); NRstep(20); }); }
