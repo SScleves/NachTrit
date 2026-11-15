@@ -133,6 +133,17 @@ and are now 1.4 m icons; the duck is visible but small at phone size.
 - Names: Een tulp, Klompen, Een kop koffie, Een vlaggetje (in the style of Een stroopwafel, Hondenkoekjes).
 - The new lines are toasts only. No voice files were rendered and nothing new is spoken, so no new requests.
 
+## Voice for the flag (added after the first review)
+
+Every amount a passenger can name while the flag works now has a rendered file: `flagAmounts` in `src/items.js` lists them
+the way the game reaches them (fareFor at every tier and fork count and the flat fares, halfFare for a return, a trophy
+ride's double, a written gap times 1.5 floored to 10 cents, payCents for each paying number of wrong forks, times 2, and the
+same plus the euro handed over with "Klopt zo."), up to 73 euro. The batch also covers the few amounts over 30 euro a written
+trophy ride reaches without the flag (up to 37 euro), which main did not render. 45 new passenger lines, rendered with
+`npm run voice`; `voice:check`: 4965 lines, 0 without a file. It still lists 180 files without a line, as on main before
+this branch (old lines nobody speaks any more); I left them. A unit test in `qa/test/moves.test.mjs` checks every such amount
+has its line and file. The new on-screen lines (Springen, Bukken, the power-up toasts) are not spoken, so they have no files.
+
 ## What is still open
 
 - **The word-learned card** (A3: the first right answer on a word item, gold word, pictogram, speaker) is not built. Phase 5's
@@ -144,7 +155,6 @@ and are now 1.4 m icons; the duck is visible but small at phone size.
 - **Old hazards in windows.** The window rule covers everything new. The old filler's last slot can still put a dead one,
   a fence or wisps inside the next fork's window, as on main. Taking those off would draw nothing (they are made, then removed)
   but changes the lamp; not done without Santi.
-- Doubled fares (the flag) say amounts the passenger voices were not rendered for; the device voice says them.
 - The tulip's slow motion does not slow the sky or the scenery's own animations, only the road.
 
 ## What Santi should try
