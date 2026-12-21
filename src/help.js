@@ -2,16 +2,16 @@
 // note, writing mode's Enter and Esc), the task labels in their own colours (from src/tasks.js, so a new label shows up here),
 // the lamp, the word book, the shop and the bag (from src/items.js), and the two sound settings: the Dutch voice and the night
 // sounds (src/ambience.js, save.settings.ambience). Nothing here is random or three.js.
-import { TASKS } from './tasks.js?v=49';
-import { ITEMS, SHOP_ITEMS } from './items.js?v=49';
-import { $ } from './engine.js?v=49';
-import { S } from './state.js?v=49';
-import { esc } from './hud.js?v=49';
-import { initAudio } from './audio.js?v=49';
-import { ambienceOn, setAmbience } from './ambience.js?v=49';
-import { TOUCH } from './input.js?v=49';
-import { openMap } from './map.js?v=49';
-import './shop.js?v=49';   // keeps the order the game's code runs in
+import { TASKS } from './tasks.js?v=50';
+import { ITEMS, SHOP_ITEMS } from './items.js?v=50';
+import { $ } from './engine.js?v=50';
+import { S } from './state.js?v=50';
+import { esc } from './hud.js?v=50';
+import { initAudio } from './audio.js?v=50';
+import { ambienceOn, setAmbience } from './ambience.js?v=50';
+import { TOUCH } from './input.js?v=50';
+import { openMap } from './map.js?v=50';
+import './shop.js?v=50';   // keeps the order the game's code runs in
 
 // what each task label asks, in the order a player meets them
 const TASK_LINES = {
@@ -21,10 +21,10 @@ const TASK_LINES = {
 };
 const KEYS = [
   ['Change lane', '← →  or  A D', 'Swipe left or right, or tap a side'],
-  ['Go: at a fork, once you have chosen, the bike stops waiting', '↑  or  W', 'Swipe up'],
+  ['Go: at a fork, once you have chosen, the bike stops waiting', '↑  or  W', 'Tap Go, or swipe up'],
   ['Jump a low barrier, between forks', '↑  or  W', 'Swipe up'],
   ['Duck under a bar', '↓  or  S', 'Swipe down'],
-  ['Ride on after a wrong answer', '↑  or  W', 'Swipe up'],
+  ['Ride on after a wrong answer', '↑  or  W', 'Tap Ride on, or swipe up'],
   ['Crib note at a fork, if you carry one', 'H', 'Tap the bag'],
   ['Writing mode: send what you wrote, and ride on', 'Enter', 'Tap the gap, then Go on the keyboard'],
   ['Writing mode: give up on this gap', 'Esc', 'Swipe up'],

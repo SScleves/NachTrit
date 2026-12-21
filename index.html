@@ -248,6 +248,11 @@
   #lanes { position:absolute; left:0; right:0; bottom:calc(16px + env(safe-area-inset-bottom)); display:flex; gap:6px; padding:0 8px; opacity:0; transition:opacity .25s; }
   #lanes div { flex:1; background:var(--card); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:8px 6px; text-align:center; font-size:clamp(12px,2.2vw,16px); min-height:40px; }
   #lanes div.here { border-color:#ffd27a; }
+  /* the phone's Go button: bottom left above the lane bar (the bag is bottom right), only while a fork waits or the why card is up (src/input.js) */
+  #gobtn { position:absolute; left:12px; bottom:calc(66px + env(safe-area-inset-bottom)); min-width:104px; height:52px; padding:0 18px; border-radius:26px; border:1px solid #ffd27a; background:rgba(20,18,12,.82); color:#ffd27a; font:700 18px "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; pointer-events:none; opacity:0; transition:opacity .15s; touch-action:none; -webkit-tap-highlight-color:transparent; }
+  #gobtn.on { opacity:1; pointer-events:auto; }
+  #gobtn:active { background:#ffd27a; color:#090b12; }
+  body.cine #gobtn, body.cramped #gobtn { display:none; }
   #err { position:absolute; left:8px; bottom:8px; right:8px; color:#ff8b84; font:12px ui-monospace,monospace; white-space:pre-wrap; pointer-events:none; }
   #walletpill { white-space:nowrap; }
   #walletfx { font-size:11px; margin-left:6px; }
@@ -348,6 +353,7 @@
   <div id="card"><div class="task"></div><span class="again"></span><div class="who"></div><div class="en"></div><div class="nl"></div><div class="whyline"></div><div class="fare"></div><div class="gohint"></div></div>
   <div id="toast"></div>
   <div id="lanes"><div></div><div></div><div></div></div>
+  <button id="gobtn" type="button" tabindex="-1">▲ Go</button>
   <div id="err"></div>
 
   <div class="overlay" id="start">
@@ -479,7 +485,7 @@
   </div>
 </div>
 
-<script>window.NR_VERSION = 49;   /* the release: every local script tag below carries it as ?v=, so a release never mixes a new index.html with old cached files. Bump with node qa/check-versions.mjs --bump */</script>
+<script>window.NR_VERSION = 50;   /* the release: every local script tag below carries it as ?v=, so a release never mixes a new index.html with old cached files. Bump with node qa/check-versions.mjs --bump */</script>
 <script>window.onerror=(m,src,l,c)=>{document.getElementById('err').textContent+=`${m} (${l}:${c})\n`;};</script>
 <script>   /* the loading line on the title (index.html #loading): the models report in (src/models.js), the boot calls NRready (src/loop.js) */
 (() => {
@@ -490,68 +496,68 @@
   setTimeout(() => { if (!ready) el('ltext').textContent = 'Still loading. A slow line takes a while the first time. If nothing moves, reload the page.'; }, 20000);
 })();
 </script>
-<script src="data.js?v=49"></script>
-<script src="levels.js?v=49"></script>
-<script src="content/district2.js?v=49"></script>
-<script src="content/district3.js?v=49"></script>
-<script src="content/town-alblasserdam.js?v=49"></script>
-<script src="content/town-kinderdijk.js?v=49"></script>
-<script src="content/town-gouda.js?v=49"></script>
-<script src="content/towns.js?v=49"></script>
-<script src="content/towns-new.js?v=49"></script>
-<script src="fares.js?v=49"></script>
-<script src="voice/hash.js?v=49"></script>
-<script src="map-art.js?v=49"></script>
-<script src="content/extra.js?v=49"></script>
-<script src="intro/art.js?v=49"></script>
-<script src="intro/panel-1.js?v=49"></script>
-<script src="intro/panel-2.js?v=49"></script>
-<script src="intro/panel-3.js?v=49"></script>
-<script src="intro/panel-4.js?v=49"></script>
-<script src="intro/panel-5.js?v=49"></script>
-<script src="intro/panel-6.js?v=49"></script>
-<script src="intro/panel-7.js?v=49"></script>
-<script src="intro/panel-8.js?v=49"></script>
-<script src="intro/panel-9.js?v=49"></script>
-<script src="intro/panel-10.js?v=49"></script>
-<script src="intro/panel-11.js?v=49"></script>
-<script src="intro/panel-12.js?v=49"></script>
-<script src="intro/panel-13.js?v=49"></script>
-<script src="intro/panel-14.js?v=49"></script>
-<script src="intro/scene-street.js?v=49"></script>
-<script src="intro/scene-dyke.js?v=49"></script>
-<script src="intro/scene-square.js?v=49"></script>
-<script src="intro/scene-nightshop.js?v=49"></script>
-<script src="intro/scene-shops.js?v=49"></script>
-<script src="intro3d/shot-1.js?v=49"></script>
-<script src="intro3d/shot-2.js?v=49"></script>
-<script src="intro3d/shot-3.js?v=49"></script>
-<script src="intro3d/shot-4.js?v=49"></script>
-<script src="intro3d/shot-5.js?v=49"></script>
-<script src="intro3d/shot-6.js?v=49"></script>
-<script src="intro3d/shot-7.js?v=49"></script>
-<script src="intro3d/shot-8.js?v=49"></script>
-<script src="intro3d/shot-9.js?v=49"></script>
-<script src="intro3d/shot-10.js?v=49"></script>
-<script src="intro3d/shot-11.js?v=49"></script>
-<script src="intro3d/shot-12.js?v=49"></script>
-<script src="intro3d/shot-13.js?v=49"></script>
-<script src="intro3d/shot-14.js?v=49"></script>
-<script src="ending3d/ending.js?v=49"></script>
-<script src="towns3d/alblasserdam.js?v=49"></script>
-<script src="towns3d/kinderdijk.js?v=49"></script>
-<script src="towns3d/gouda.js?v=49"></script>
-<script src="towns3d/zeeland.js?v=49"></script>
-<script src="towns3d/utrecht.js?v=49"></script>
-<script src="towns3d/denhaag.js?v=49"></script>
-<script src="towns3d/rotterdam.js?v=49"></script>
-<script src="towns3d/urk.js?v=49"></script>
-<script src="towns3d/texel.js?v=49"></script>
-<script src="towns3d/groningen.js?v=49"></script>
-<script src="towns3d/maastricht.js?v=49"></script>
-<script src="towns3d/nijmegen.js?v=49"></script>
-<script src="towns3d/amsterdam.js?v=49"></script>
+<script src="data.js?v=50"></script>
+<script src="levels.js?v=50"></script>
+<script src="content/district2.js?v=50"></script>
+<script src="content/district3.js?v=50"></script>
+<script src="content/town-alblasserdam.js?v=50"></script>
+<script src="content/town-kinderdijk.js?v=50"></script>
+<script src="content/town-gouda.js?v=50"></script>
+<script src="content/towns.js?v=50"></script>
+<script src="content/towns-new.js?v=50"></script>
+<script src="fares.js?v=50"></script>
+<script src="voice/hash.js?v=50"></script>
+<script src="map-art.js?v=50"></script>
+<script src="content/extra.js?v=50"></script>
+<script src="intro/art.js?v=50"></script>
+<script src="intro/panel-1.js?v=50"></script>
+<script src="intro/panel-2.js?v=50"></script>
+<script src="intro/panel-3.js?v=50"></script>
+<script src="intro/panel-4.js?v=50"></script>
+<script src="intro/panel-5.js?v=50"></script>
+<script src="intro/panel-6.js?v=50"></script>
+<script src="intro/panel-7.js?v=50"></script>
+<script src="intro/panel-8.js?v=50"></script>
+<script src="intro/panel-9.js?v=50"></script>
+<script src="intro/panel-10.js?v=50"></script>
+<script src="intro/panel-11.js?v=50"></script>
+<script src="intro/panel-12.js?v=50"></script>
+<script src="intro/panel-13.js?v=50"></script>
+<script src="intro/panel-14.js?v=50"></script>
+<script src="intro/scene-street.js?v=50"></script>
+<script src="intro/scene-dyke.js?v=50"></script>
+<script src="intro/scene-square.js?v=50"></script>
+<script src="intro/scene-nightshop.js?v=50"></script>
+<script src="intro/scene-shops.js?v=50"></script>
+<script src="intro3d/shot-1.js?v=50"></script>
+<script src="intro3d/shot-2.js?v=50"></script>
+<script src="intro3d/shot-3.js?v=50"></script>
+<script src="intro3d/shot-4.js?v=50"></script>
+<script src="intro3d/shot-5.js?v=50"></script>
+<script src="intro3d/shot-6.js?v=50"></script>
+<script src="intro3d/shot-7.js?v=50"></script>
+<script src="intro3d/shot-8.js?v=50"></script>
+<script src="intro3d/shot-9.js?v=50"></script>
+<script src="intro3d/shot-10.js?v=50"></script>
+<script src="intro3d/shot-11.js?v=50"></script>
+<script src="intro3d/shot-12.js?v=50"></script>
+<script src="intro3d/shot-13.js?v=50"></script>
+<script src="intro3d/shot-14.js?v=50"></script>
+<script src="ending3d/ending.js?v=50"></script>
+<script src="towns3d/alblasserdam.js?v=50"></script>
+<script src="towns3d/kinderdijk.js?v=50"></script>
+<script src="towns3d/gouda.js?v=50"></script>
+<script src="towns3d/zeeland.js?v=50"></script>
+<script src="towns3d/utrecht.js?v=50"></script>
+<script src="towns3d/denhaag.js?v=50"></script>
+<script src="towns3d/rotterdam.js?v=50"></script>
+<script src="towns3d/urk.js?v=50"></script>
+<script src="towns3d/texel.js?v=50"></script>
+<script src="towns3d/groningen.js?v=50"></script>
+<script src="towns3d/maastricht.js?v=50"></script>
+<script src="towns3d/nijmegen.js?v=50"></script>
+<script src="towns3d/amsterdam.js?v=50"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js", "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
-<script type="module" src="src/main.js?v=49"></script>
+<script type="module" src="src/main.js?v=50"></script>
 </body>
 </html>

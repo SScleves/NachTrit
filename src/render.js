@@ -1,8 +1,8 @@
 // The renderer, the scene, the camera and the four lights; the WebGL post chain (scene target, ink lines from depth, bloom, the
 // grade) and render(), which draws a frame through whichever chain runs. The node chain itself is in render-nodes.js.
-import { EffectComposer, GPU_PREF, NODES, POST, RENDERER_Q, ShaderPass, TexturePass, THREE, UnrealBloomPass } from './engine.js?v=49';
-import { buildNodePost, NODEFX } from './render-nodes.js?v=49';
-import { flag, MIST_Q, setFlag } from './main.js?v=49';   // later modules, through the hub
+import { EffectComposer, GPU_PREF, NODES, POST, RENDERER_Q, ShaderPass, TexturePass, THREE, UnrealBloomPass } from './engine.js?v=50';
+import { buildNodePost, NODEFX } from './render-nodes.js?v=50';
+import { flag, MIST_Q, setFlag } from './main.js?v=50';   // later modules, through the hub
 
 // ---------- renderer / scene ----------
 const renderer = NODES ? new THREE.WebGPURenderer({ antialias: !POST, powerPreference: GPU_PREF, forceWebGL: RENDERER_Q === 'webgl2' }) : new THREE.WebGLRenderer({ antialias: true, powerPreference: GPU_PREF });
@@ -10,6 +10,14 @@ if (NODES) await renderer.init();   // WebGPU when the browser has it, otherwise
 const MAX_ANISO = NODES ? renderer.getMaxAnisotropy() : renderer.capabilities.getMaxAnisotropy();
 let DPR = Math.min(devicePixelRatio, POST ? 1.0 : 1.5); renderer.setPixelRatio(DPR);
 function setDPR(v) { DPR = v; }   // the loop and NRsetDPR lower it (an imported binding is read-only)
+// detail: how far up the street the scenery is drawn on a ride. 0 draws all of it (a laptop). 1 is a phone's start: nothing past
+// 105 m, where the haze has taken over nine tenths of a thing already. 2 stops at 75 m, for a phone that is still slow. A frame
+// here is some 400 draw calls and it is the main thread that pays for them, so a slow processor is helped by fewer pieces, not
+// by fewer pixels (qa/dt/phone-perf.mjs measures it). ?detail=0, 1 or 2 fixes it; the loop lowers it when the frames stay long.
+const DRAW_FAR = [Infinity, 105, 75];
+const DETAIL_Q = new URLSearchParams(location.search).get('detail');
+let DETAIL = DETAIL_Q != null ? Math.max(0, Math.min(2, +DETAIL_Q || 0)) : matchMedia('(pointer: coarse)').matches ? 1 : 0;
+function setDetail(v) { DETAIL = v; }
 // a slow GPU: the loop lowers the pixel ratio first, to its floor, and only then drops the bloom (dropFx); the rest of the look stays
 let LOWFX = false;
 function dropFx() { LOWFX = true; if (bloomPass) bloomPass.enabled = false; }
@@ -119,5 +127,5 @@ lampLight.target.position.set(0, 0.2, -20);
 scene.add(lampLight, lampLight.target);
 const clueLight = new THREE.SpotLight(0xe8f0f4, 0, 30, Math.PI / 14, 0.7, 1.0); clueLight.position.set(0, 9, 0); scene.add(clueLight, clueLight.target);
 
-export { bloomPass, camera, clueLight, composer, DPR, dropFx, LOWFX, gradePass, hemiLight, inkPass, lampLight, MAX_ANISO, nodePost, postSize, render, renderer,
-  scene, setDPR };
+export { bloomPass, camera, clueLight, composer, DETAIL, DETAIL_Q, DPR, DRAW_FAR, dropFx, LOWFX, gradePass, hemiLight, inkPass, lampLight, MAX_ANISO, nodePost, postSize, render, renderer,
+  scene, setDetail, setDPR };

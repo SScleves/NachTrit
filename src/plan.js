@@ -2,23 +2,23 @@
 // signs stay legible for its whole reading budget at the tier's speed (planFork, planSentence, placeFork). The pure rules it
 // uses are in forks.js (the level queue), reading.js (budget, legibility) and tasks.js (the task label). A missed item that
 // comes back (src/review.js, put in the queue by src/flow.js) rides on review road: a quiet stretch, half fare.
-import { taskOf } from './tasks.js?v=49';
-import { isWritten, WRITE_FARE, writeBudget } from './write.js?v=49';
-import { halfway, ownDraws } from './payoff.js?v=49';
-import { CAR, clearOf, guardOf, pickStretch, rates, stretchPieces, windowOf } from './moves.js?v=49';
-import { legDist, READ_AHEAD, readBudget, wordsIn } from './reading.js?v=49';
-import { clamp, FARES, LOOK, pick, rnd, ROAD_W, THREE } from './engine.js?v=49';
-import { camera, scene } from './render.js?v=49';
-import { mistTex } from './road.js?v=49';
-import { LAMP_HALO_MAT, LAMP_POOL_MAT, PG, PM } from './props.js?v=49';
-import { Mat } from './materials.js?v=49';
-import { PROPS } from './houses.js?v=49';
-import { footprint, scenery } from './scenery.js?v=49';
-import { bigSign, G, labelTexture, signFit, signpost } from './signs.js?v=49';
-import { ghostFigure } from './cast.js?v=49';
-import { cart, fence, HINT_HALO_MAT, puddle, roadArrow, TEACH_HALO_MAT, wisp, zombie, zombieBike } from './zombies.js?v=49';
-import { bar, car, hurdle, pickup } from './hazards.js?v=49';
-import { BASE, keyOf, L, LANE_X, S, SAVE } from './state.js?v=49';
+import { taskOf } from './tasks.js?v=50';
+import { isWritten, WRITE_FARE, writeBudget } from './write.js?v=50';
+import { halfway, ownDraws } from './payoff.js?v=50';
+import { CAR, clearOf, guardOf, pickStretch, rates, stretchPieces, windowOf } from './moves.js?v=50';
+import { legDist, READ_AHEAD, readBudget, wordsIn } from './reading.js?v=50';
+import { clamp, FARES, LOOK, pick, rnd, ROAD_W, THREE } from './engine.js?v=50';
+import { camera, scene } from './render.js?v=50';
+import { mistTex } from './road.js?v=50';
+import { LAMP_HALO_MAT, LAMP_POOL_MAT, PG, PM } from './props.js?v=50';
+import { Mat } from './materials.js?v=50';
+import { PROPS } from './houses.js?v=50';
+import { footprint, scenery } from './scenery.js?v=50';
+import { bigSign, G, labelTexture, signFit, signpost } from './signs.js?v=50';
+import { ghostFigure } from './cast.js?v=50';
+import { cart, fence, HINT_HALO_MAT, puddle, roadArrow, TEACH_HALO_MAT, wisp, zombie, zombieBike } from './zombies.js?v=50';
+import { bar, car, hurdle, pickup } from './hazards.js?v=50';
+import { BASE, keyOf, L, LANE_X, S, SAVE } from './state.js?v=50';
 
 // itemToEntry and levelQueue (level items to the entries the planner rides) are in src/forks.js
 

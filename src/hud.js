@@ -1,12 +1,12 @@
 // The HUD: the card with the sentence and its gap, the task label and the "again" tag, the why card after a wrong answer,
 // the toast, the fare row, the lanes, first-letter hints and the flash.
-import { TASKS } from './tasks.js?v=49';
-import { markDiff } from './match.js?v=49';
-import { VOICES } from './voice.js?v=49';
-import { $, FARES } from './engine.js?v=49';
-import { L, S } from './state.js?v=49';
-import './plan.js?v=49';   // keeps the order the game's code runs in
-import { speak, TOUCH, writeCard } from './main.js?v=49';   // later modules, through the hub
+import { TASKS } from './tasks.js?v=50';
+import { markDiff } from './match.js?v=50';
+import { VOICES } from './voice.js?v=50';
+import { $, FARES } from './engine.js?v=50';
+import { L, S } from './state.js?v=50';
+import './plan.js?v=50';   // keeps the order the game's code runs in
+import { speak, TOUCH, writeCard } from './main.js?v=50';   // later modules, through the hub
 
 // ---------- HUD ----------
 const card = $('card'), toast = $('toast');
@@ -48,7 +48,7 @@ function hideCard() { card.style.opacity = 0; }   // .fare is left to fade with 
 // ---------- the why card (PLAN.md 3d) ----------
 // a wrong answer keeps the card up, where the eye already is: what he rode, struck out; the right form in its sentence; the
 // why line; the fare. S.whyT counts down from whyBudget(why); meanwhile the bike crawls at the fork speed, stops short of the
-// next fork's reading range and the lamp holds (src/loop.js). ↑, W or a swipe up ends it (src/input.js).
+// next fork's reading range and the lamp holds (src/loop.js). ↑, W, a swipe up or the phone's Go button ends it (src/input.js).
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // a written miss or typo: the right form with the letters he typed otherwise, or left out, marked (src/match.js markDiff)
 const markedForm = (form, typed) => markDiff(form, typed).map(([t, m]) => m ? `<u class="diff">${esc(t)}</u>` : esc(t)).join('');
@@ -69,7 +69,7 @@ function whyCard(fork, said, fareHtml, secs) {
   card.querySelector('.whyline').textContent = fork.w || '';
   card.querySelector('.fare').innerHTML = fareHtml || '';
   cardTask(fork); card.querySelector('.task').classList.remove('big');
-  card.querySelector('.gohint').textContent = TOUCH ? 'Swipe up to ride on.' : '↑ or W to ride on.';
+  card.querySelector('.gohint').textContent = TOUCH ? 'Tap Ride on, or swipe up.' : '↑ or W to ride on.';
   card.classList.remove('crib'); card.classList.add('wrong'); card.style.opacity = 1;
   toast.style.opacity = 0; toastT = 0;
   S.whyT = secs; whyUp = true;

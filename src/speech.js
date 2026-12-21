@@ -1,9 +1,9 @@
 // Speech: the rendered Dutch lines (voice/<id>.mp3, listed in voice/ids.json) fetched and played through the audio context,
 // with speechSynthesis when a file is missing or fails; speak and speakSeq. Which file plays a line is voiceFileOf in voice.js.
-import { voiceFileOf, VOICES } from './voice.js?v=49';
-import { $ } from './engine.js?v=49';
-import { persist, S, SAVE } from './state.js?v=49';
-import { audioCtx, nlVoice } from './audio.js?v=49';
+import { voiceFileOf, VOICES } from './voice.js?v=50';
+import { $ } from './engine.js?v=50';
+import { persist, S, SAVE } from './state.js?v=50';
+import { audioCtx, nlVoice } from './audio.js?v=50';
 
 // ---------- voice: pre-rendered neural Dutch (voice/<id>.mp3), speechSynthesis when a file is missing or fails ----------
 // id = voiceId(voice, text) from voice/hash.js, the same sha1 qa/voice-batch.mjs used. voice/ids.json lists the rendered ids.

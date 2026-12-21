@@ -4,11 +4,11 @@
 // once, by itself, when level 130 is delivered for the first time, before the end card; after that the map has a link to watch
 // it again. The save's flags keep that it was seen (ending: 1). Panel 8 reads the shop's flag (tikkie: the one-cent Tikkie paid
 // off in the map shop), if there is one. ?ending=N plays it from panel N; ?ending=N&t=S holds panel N's shot at S seconds.
-import { $ } from './engine.js?v=49';
-import { flag, setFlag } from './state.js?v=49';
-import { showIntro } from './intro.js?v=49';
-import { cineBegin, cineTick, setCineFrozen } from './cine.js?v=49';
-import { openMap } from './main.js?v=49';   // later modules, through the hub
+import { $ } from './engine.js?v=50';
+import { flag, setFlag } from './state.js?v=50';
+import { showIntro } from './intro.js?v=50';
+import { cineBegin, cineTick, setCineFrozen } from './cine.js?v=50';
+import { openMap } from './main.js?v=50';   // later modules, through the hub
 
 const LAST = 130;   // De grachten, the last Amsterdam level
 // the panels, English and Dutch (STORY.md has them with their stage lines). Draft A with B3 after A2 and B10 for A11.

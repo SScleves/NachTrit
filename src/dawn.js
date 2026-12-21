@@ -4,12 +4,12 @@
 // sign starts lit (src/words.js), and src/loop.js lifts the haze to the pale grey of concept image A from the fog, sky and
 // night-depth numbers it already drives. A card resolves the town's rumour, still unconfirmed. Every buildScenery (an intro shot,
 // the title, the next ride) puts the night back first, so the intro is never touched.
-import { PM } from './props.js?v=49';
-import { PK } from './kit.js?v=49';
-import { sceneryHooks } from './scenery.js?v=49';
-import { ZEYE_MAT } from './zombies.js?v=49';
-import { S } from './state.js?v=49';
-import './words.js?v=49';   // keeps the order the game's code runs in
+import { PM } from './props.js?v=50';
+import { PK } from './kit.js?v=50';
+import { sceneryHooks } from './scenery.js?v=50';
+import { ZEYE_MAT } from './zombies.js?v=50';
+import { S } from './state.js?v=50';
+import './words.js?v=50';   // keeps the order the game's code runs in
 
 // the window atlas (src/houses.js): cells 0 to 2 are lit panes, 3 a dim room, 4 and 5 dark. At dawn 3, 4 and 5 take the lit ones.
 let winSaved = null;

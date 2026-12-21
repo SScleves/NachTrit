@@ -1,23 +1,23 @@
 // The debug and qa hooks on window, in one place: NR (the state), NRstep (step the world without the clock), NRbright, NRinfo,
 // NRbackend, NRpost, NRbike, NRface, NRcam, NRsnap, NRsetDPR, NRTUNE, NRfare, NRfareFns, NRread, NRgo, NRmodels, goLevel. qa/ and
 // qa/dt/ depend on them. Three live next to what they show: NRW (cine.js, the towns use it too), NRmapBike (map.js), NRTK (scenery.js).
-import { legDist, READ_AHEAD, READ_THR } from './reading.js?v=49';
-import { TUNE } from './lamp.js?v=49';
-import { NODES, THREE } from './engine.js?v=49';
-import { MSAA } from './render-nodes.js?v=49';
-import { bloomPass, camera, composer, DPR, gradePass, inkPass, postSize, render, renderer, setDPR } from './render.js?v=49';
-import { MODELS } from './kit.js?v=49';
-import { modelsReady } from './models.js?v=49';
-import { bike, dogs, faceState, setFace } from './rider.js?v=49';
-import { signFit } from './signs.js?v=49';
-import { BASE, S, SAVE } from './state.js?v=49';
-import { wordsInfo } from './words.js?v=49';
-import { duck, goNow, upKey } from './input.js?v=49';
-import { clearWindow, guardOf, upMeaning, windowOf } from './moves.js?v=49';
-import { openMission } from './map.js?v=49';
-import { paidLine, payTikkie } from './wallet.js?v=49';
-import { update } from './main.js?v=49';   // later modules, through the hub
-import './help.js?v=49';   // keeps the order the game's code runs in
+import { legDist, READ_AHEAD, READ_THR } from './reading.js?v=50';
+import { TUNE } from './lamp.js?v=50';
+import { NODES, THREE } from './engine.js?v=50';
+import { MSAA } from './render-nodes.js?v=50';
+import { bloomPass, camera, composer, DPR, gradePass, inkPass, postSize, render, renderer, setDPR } from './render.js?v=50';
+import { MODELS } from './kit.js?v=50';
+import { modelsReady } from './models.js?v=50';
+import { bike, dogs, faceState, setFace } from './rider.js?v=50';
+import { signFit } from './signs.js?v=50';
+import { BASE, S, SAVE } from './state.js?v=50';
+import { wordsInfo } from './words.js?v=50';
+import { duck, goNow, upKey } from './input.js?v=50';
+import { clearWindow, guardOf, upMeaning, windowOf } from './moves.js?v=50';
+import { openMission } from './map.js?v=50';
+import { paidLine, payTikkie } from './wallet.js?v=50';
+import { update } from './main.js?v=50';   // later modules, through the hub
+import './help.js?v=50';   // keeps the order the game's code runs in
 
 // the lamp's numbers (drain, wisp, right-answer refuel, cap, go-key bonus) are TUNE in src/lamp.js; the bots change them through NRTUNE
 window.NRTUNE = TUNE;

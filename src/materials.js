@@ -1,8 +1,8 @@
 // The shared materials: Mat (toon bands with a cool or warm shadow tint, Lambert with ?post=0, the cel node material on the
 // node path), GlowMat and glowTex for light that is not a light, and M, the materials every builder shares.
-import { NODES, POST, THREE } from './engine.js?v=49';
-import { NODEFX } from './render-nodes.js?v=49';
-import './sky.js?v=49';   // keeps the order the game's code runs in
+import { NODES, POST, THREE } from './engine.js?v=50';
+import { NODEFX } from './render-nodes.js?v=50';
+import './sky.js?v=50';   // keeps the order the game's code runs in
 
 // materials: toon bands when the look pipeline is on, plain Lambert otherwise
 const toonRamp = (() => { const data = new Uint8Array([80, 80, 80, 255, 140, 140, 140, 255, 205, 205, 205, 255, 255, 255, 255, 255]); const t = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
@@ -30,6 +30,9 @@ function glowFog(m, keep) {
 }
 function GlowMat(map, color, opacity, sprite, extra) {
   const o = Object.assign({ map, color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, extra || {});
+  // a two-sided glow is drawn in one pass: three.js otherwise draws a transparent two-sided mesh twice (back, then front) and
+  // rebuilds the material's program key both times, every frame. Additive light without depth writes adds up the same either way
+  if (o.side === THREE.DoubleSide && o.forceSinglePass == null) o.forceSinglePass = true;
   return glowFog(sprite ? new THREE.SpriteMaterial(o) : new THREE.MeshBasicMaterial(o));
 }
 const glowTex = (() => {   // a soft round glow with a hot centre

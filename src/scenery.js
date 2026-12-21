@@ -1,19 +1,19 @@
 // The themes (what lines the road per place) and buildScenery, which dresses the world for a theme and a town: houses, props,
 // the backdrop, the dead, the mist bands, the sky and the light. Also the recycling of scenery ahead as the ride rolls on.
-import { clamp, lerp, pick, rnd, ROAD_W, smooth, THREE } from './engine.js?v=49';
-import { scene } from './render.js?v=49';
-import { aurora, paintSky, skyDome } from './sky.js?v=49';
-import { GlowMat, glowTex, M, Mat } from './materials.js?v=49';
-import { ground, hills, KERB_W, LAND_MAT, landL, landR, setHills } from './road.js?v=49';
-import { PG, PM, setTownLight } from './props.js?v=49';
-import { kadd, kb, kbuild, KG, kit, kmerge, ktube, PK } from './kit.js?v=49';
+import { clamp, lerp, pick, rnd, ROAD_W, smooth, THREE } from './engine.js?v=50';
+import { scene } from './render.js?v=50';
+import { aurora, paintSky, skyDome } from './sky.js?v=50';
+import { GlowMat, glowTex, M, Mat } from './materials.js?v=50';
+import { ground, hills, KERB_W, LAND_MAT, landL, landR, setHills } from './road.js?v=50';
+import { PG, PM, setTownLight } from './props.js?v=50';
+import { kadd, kb, kbuild, KG, kit, kmerge, ktube, PK } from './kit.js?v=50';
 import { bakfiets, bikeLaneSign, bikeRow, bins, crates, deadTree, ducks, fencePost, lampLights, lamppost, moorings, T3, TOWN_STYLE, townId,
-  townStyle, tree, windmill } from './furniture.js?v=49';
+  townStyle, tree, windmill } from './furniture.js?v=50';
 import { bench, bikeProp, boat, bollard, brickMat, bridge, cheeseCart, church, dogProp, drawbridge, fingerpost, graffitiWall, house, reeds, seeded,
-  surfUV, tulipBox } from './houses.js?v=49';
+  surfUV, tulipBox } from './houses.js?v=50';
 import { backRow, canalBridge, crane, flagNL, GRACHT_TOWNS, LANDMARK, lighthouse, paintSkyline, sheep, SKY_MARKS, terrace, tintFar, tower,
-  TOWN_EXTRA, townShops, townSigns, treeCard } from './backdrop.js?v=49';
-import { deadPool, fence, G, ghostFigure, labelTexture, TOWN_OF, wisp, zombie, ZOMBIE_VARIANTS, zombieParts } from './main.js?v=49';   // later modules, through the hub
+  TOWN_EXTRA, townShops, townSigns, treeCard } from './backdrop.js?v=50';
+import { deadPool, fence, G, ghostFigure, labelTexture, TOWN_OF, wisp, zombie, ZOMBIE_VARIANTS, zombieParts } from './main.js?v=50';   // later modules, through the hub
 
 // ---------- themes: what lines the road per place ----------
 // street furniture sits on the pavement with a footprint under 1, so it never pushes a house away; houses stand back a little for front gardens
@@ -109,7 +109,7 @@ function clearScenery() { for (const o of scenery) { scene.remove(o.mesh); o.mes
 function footprint(sp) { return sp.r != null ? sp.r : (sp.make === house || sp.make === 'shop') ? 4.5 : sp.make === church ? 10 : sp.make === windmill ? 4 : sp.make === tree || sp.make === deadTree ? 2.4 : sp.make === 'graffiti' ? 3.5 : sp.make === bridge ? 2 : sp.make === boat ? 2.5 : 0.6; }
 function overlaps(z, side, r, except) {
   for (const q of scenery) {
-    if (q === except || !q.mesh.visible) continue;
+    if (q === except || (!q.mesh.visible && !q.farHid)) continue;   // farHid: only past the draw distance (src/loop.js), it still stands there
     if ((Math.sign(q.bx) || 1) !== side) continue;
     const qr = footprint(q.sp); if (qr < 1 && r < 1) continue;
     if (except && Math.abs(Math.abs(q.bx) - Math.abs(except.bx)) > (qr < 1 || r < 1 ? 2.2 : 4)) continue;   // a different depth: furniture on the pavement does not push a house away, nor the front row the back row
@@ -122,6 +122,7 @@ function sceneryPlace(o) {
   const r = footprint(sp);
   o.bx = side * rnd(sp.xr[0], sp.xr[1]);
   o.mesh.visible = !o.cineHidden;   // a piece an intro shot hid stays hidden when it comes round again
+  o.farHid = false;   // the loop hides it again while it is past the draw distance (src/loop.js)
   // flip side once, then push back along the road until it does not sit inside something else
   for (let tries = 0; tries < 6 && overlaps(o.z, side, r, o); tries++) { if (sp.side === 'both' && tries === 0) { side = -side; o.bx = -o.bx; } else o.z -= r + 3; }
   if (overlaps(o.z, side, r, o)) o.mesh.visible = false;

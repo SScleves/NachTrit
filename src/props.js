@@ -1,8 +1,8 @@
 // Shared prop materials (PM) and geometries (PG), and what makes street light: the lamp pool, streak, cone and halo, the lit
 // window glow, and setTownLight for a town's lamp and window colour.
-import { THREE } from './engine.js?v=49';
-import { GlowMat, glowTex, Mat } from './materials.js?v=49';
-import './road.js?v=49';   // keeps the order the game's code runs in
+import { THREE } from './engine.js?v=50';
+import { GlowMat, glowTex, Mat } from './materials.js?v=50';
+import './road.js?v=50';   // keeps the order the game's code runs in
 
 // ---------- props ----------
 const PM = {

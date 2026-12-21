@@ -1,48 +1,48 @@
 // The loop: update(dt), one step of the world (the ride, the bend, the lamp and the night, forks and their reading time, the
 // dead, the camera, the HUD), the animation loop that lowers the resolution on a slow GPU, the warm-up that compiles every
 // material first, and the boot: ?map, ?cine, ?shot and ?level, then the title.
-import { HOLD_AT, READ_AHEAD, READ_THR } from './reading.js?v=49';
-import { lampLoss, lampReadK, TUNE } from './lamp.js?v=49';
-import { DAWN } from './payoff.js?v=49';
-import { onReviewRoad } from './review.js?v=49';
-import { VOICES } from './voice.js?v=49';
-import { $, clamp, FARES, lerp, NODES, rnd, ROAD_W, smooth, THREE } from './engine.js?v=49';
-import { MSAA, setMSAA } from './render-nodes.js?v=49';
-import { camera, clueLight, composer, DPR, dropFx, LOWFX, gradePass, hemiLight, lampLight, nodePost, postSize, render, renderer, scene, setDPR } from './render.js?v=49';
-import { aurora, skyDome } from './sky.js?v=49';
+import { HOLD_AT, READ_AHEAD, READ_THR } from './reading.js?v=50';
+import { lampLoss, lampReadK, TUNE } from './lamp.js?v=50';
+import { DAWN } from './payoff.js?v=50';
+import { onReviewRoad } from './review.js?v=50';
+import { VOICES } from './voice.js?v=50';
+import { $, clamp, FARES, lerp, NODES, rnd, ROAD_W, smooth, THREE } from './engine.js?v=50';
+import { MSAA, setMSAA } from './render-nodes.js?v=50';
+import { bloomPass, camera, clueLight, composer, DETAIL, DETAIL_Q, DPR, DRAW_FAR, dropFx, LOWFX, gradePass, hemiLight, lampLight, nodePost, postSize, render, renderer, scene, setDetail, setDPR } from './render.js?v=50';
+import { aurora, skyDome } from './sky.js?v=50';
 import { bend, hillAt, hills, keepBehind, KERB_W, kerbL, kerbR, landL, landR, RIB_STEP, rise, roadRib, setHillPhase, updateRibbon, verge, vergeL,
-  vergeR, waterRib } from './road.js?v=49';
-import { LAMP_CONE_MAT, LAMP_HALO_MAT, LAMP_POOL_MAT, LAMP_STREAK_MAT, PG, WIN_GLOW_MAT } from './props.js?v=49';
-import { skyBands, tintFar } from './backdrop.js?v=49';
-import { scenery, sceneryPlace, theme, wieven } from './scenery.js?v=49';
-import { modelsReady } from './models.js?v=49';
-import { ambTick } from './ambience.js?v=49';
-import { beam, bike, drawFace, faceState, follower, mountPassenger, rackGhost, rider, riderTick, setFace, setFaceState } from './rider.js?v=49';
-import { bigSign, G, signpost } from './signs.js?v=49';
-import { ghostFigure } from './cast.js?v=49';
-import { cart, fence, puddle, roadArrow, TEACH_HALO_MAT, wisp } from './zombies.js?v=49';
-import { hazardsWarm } from './hazards.js?v=49';
-import { CAR, crossing, DUCK, duckK, JUMP, jumpY } from './moves.js?v=49';
-import { BASE, flag, L, LANE_X, MAXS, nightDepth, S, setFlag } from './state.js?v=49';
-import { plan, signFrac } from './plan.js?v=49';
-import { wordsTick } from './words.js?v=49';
-import { card, endWhy, fareRow, flash, forkCard, gap, say, setToastT, showCard, toast, toastT } from './hud.js?v=49';
-import { bark, chime, thump, tick } from './audio.js?v=49';
-import { speak, speakSeq } from './speech.js?v=49';
-import { goKnown, TOUCH } from './input.js?v=49';
-import { writeCard } from './writeui.js?v=49';
-import { setIntroSeen, showIntro, startArt } from './intro.js?v=49';
-import { cineBegin, cineTick, setCineFrozen } from './cine.js?v=49';
-import { endingDebug } from './ending.js?v=49';
-import { openMap, openTown, towns } from './map.js?v=49';
-import { die, lampHinted, levelDone, passStop, resolveFork, restartFromStop, setLampHinted, showSummary, start } from './flow.js?v=49';
-import { levelOf } from './book.js?v=49';
-import { payTikkie } from './wallet.js?v=49';
-import { bellRings, COFFEE, TREATS, treatsPull, treatsReach, TULIP } from './items.js?v=49';
-import { bagTick, powersTick, ringBell, stepAside, takePower, treatsCaught, useClogs, useStroop, working } from './shop.js?v=49';
-import './debug.js?v=49';   // keeps the order the game's code runs in
+  vergeR, waterRib } from './road.js?v=50';
+import { LAMP_CONE_MAT, LAMP_HALO_MAT, LAMP_POOL_MAT, LAMP_STREAK_MAT, PG, WIN_GLOW_MAT } from './props.js?v=50';
+import { skyBands, tintFar } from './backdrop.js?v=50';
+import { scenery, sceneryPlace, theme, wieven } from './scenery.js?v=50';
+import { modelsReady } from './models.js?v=50';
+import { ambTick } from './ambience.js?v=50';
+import { beam, bike, drawFace, faceState, follower, mountPassenger, rackGhost, rider, riderTick, setFace, setFaceState } from './rider.js?v=50';
+import { bigSign, G, signpost } from './signs.js?v=50';
+import { ghostFigure } from './cast.js?v=50';
+import { cart, fence, puddle, roadArrow, TEACH_HALO_MAT, wisp } from './zombies.js?v=50';
+import { hazardsWarm } from './hazards.js?v=50';
+import { CAR, crossing, DUCK, duckK, JUMP, jumpY } from './moves.js?v=50';
+import { BASE, flag, L, LANE_X, MAXS, nightDepth, S, setFlag } from './state.js?v=50';
+import { plan, signFrac } from './plan.js?v=50';
+import { wordsTick } from './words.js?v=50';
+import { card, endWhy, fareRow, flash, forkCard, gap, say, setToastT, showCard, toast, toastT } from './hud.js?v=50';
+import { bark, chime, thump, tick } from './audio.js?v=50';
+import { speak, speakSeq } from './speech.js?v=50';
+import { goBtnTick, goKnown, TOUCH } from './input.js?v=50';
+import { writeCard } from './writeui.js?v=50';
+import { setIntroSeen, showIntro, startArt } from './intro.js?v=50';
+import { cineBegin, cineTick, setCineFrozen } from './cine.js?v=50';
+import { endingDebug } from './ending.js?v=50';
+import { openMap, openTown, towns } from './map.js?v=50';
+import { die, lampHinted, levelDone, passStop, resolveFork, restartFromStop, setLampHinted, showSummary, start } from './flow.js?v=50';
+import { levelOf } from './book.js?v=50';
+import { payTikkie } from './wallet.js?v=50';
+import { bellRings, COFFEE, TREATS, treatsPull, treatsReach, TULIP } from './items.js?v=50';
+import { bagTick, powersTick, ringBell, stepAside, takePower, treatsCaught, useClogs, useStroop, working } from './shop.js?v=50';
+import './debug.js?v=50';   // keeps the order the game's code runs in
 
-let frameAcc = 0, frameN = 0, rideFrames = 0;
+let frameAcc = 0, frameN = 0, rideFrames = 0, cpuAcc = 0;
 
 // ---------- warm-up: compile every material variant once so nothing stalls mid-ride ----------
 function warmUp() {
@@ -60,9 +60,11 @@ function warmUp() {
 // ---------- update ----------
 const clock = { last: performance.now(), getDelta() { const n = performance.now(), d = (n - this.last) / 1000; this.last = n; return d; } };   // THREE.Clock is deprecated since r183
 const DPR_MIN = TOUCH ? 0.6 : 0.7;   // how low the pixel ratio may go before an effect is dropped (a phone's pixels are small)
+const NEAR_ONLY_NOT = { gate: 1, sign: 1, readsign: 1, halte: 1, finish: 1, lookprop: 1 };   // what the detail level's draw distance never hides
 let camDip = 0;   // how far the camera is down with a duck, metres
 function update(dt) {
   S.t += dt;
+  goBtnTick();   // the phone's Go button follows the fork (src/input.js)
   // intro camera
   if (S.mode === 'intro') {
     S.introT += dt; const k = smooth(clamp(S.introT / 3.6, 0, 1)); camDip = 0;
@@ -162,11 +164,13 @@ function update(dt) {
   if (hills) { const lx = ROAD_W / 2 + KERB_W + verge.w + 30; updateRibbon(landL, -lx, (theme.groundY || 0) - 0.02, scroll, 8); updateRibbon(landR, lx, (theme.groundY || 0) - 0.02, scroll, 8); }
   // scenery
   const adv = riding ? S.speed * S.slow * hillK * (S.slowMo || 1) * dt : cine ? (S.cineSpeed || 0) * dt : 0;
+  const farZ = riding ? -DRAW_FAR[DETAIL] : -Infinity;   // the detail level's draw distance (src/render.js), on a ride only
   for (const o of scenery) {
     o.z += adv;
     if (o.mesh.userData.blades) o.mesh.userData.blades.rotation.z += o.mesh.userData.spin * dt;
     if (o.mesh.userData.shuffle) { o.z += o.mesh.userData.shuffle * dt * (riding || cine ? 1 : 0); o.mesh.rotation.z = Math.sin(S.t * 2 + o.i) * 0.06; o.mesh.rotation.y = Math.PI; }
     if (o.z > keepBehind) { o.z -= o.span; sceneryPlace(o); }
+    if (o.farHid ? o.z >= farZ : o.z < farZ && o.mesh.visible) { o.farHid = !o.farHid; o.mesh.visible = !o.farHid; }   // past the draw distance it is not drawn; sceneryPlace clears the mark
     o.mesh.position.z = o.z; o.mesh.position.x = o.bx + bend(o.z);
     if (hills) o.mesh.position.y = (o.sp.y || 0) + rise(o.z);
     if (o.mesh.userData.bill) o.mesh.rotation.y = Math.atan2(camera.position.x - o.mesh.position.x, camera.position.z - o.z);   // tree cards turn to the eye
@@ -194,6 +198,7 @@ function update(dt) {
     const z = S.dist - o.d;
     if ((o.type === 'move' || o.car) && !o.hit && z < 0 && o.d < moveD) moveD = o.d;   // the nearest jump, duck or car ahead (the why card stops short of it)
     if (o.mesh) {
+      if (o.farHid ? z >= farZ : z < farZ && o.mesh.visible && !NEAR_ONLY_NOT[o.type]) { o.farHid = !o.farHid; o.mesh.visible = !o.farHid; }   // past the draw distance: not the signs, the stop or the finish
       o.mesh.position.z = z; o.mesh.position.x = o.bx + bend(z);
       if (o.type === 'power' && !o.hit) o.mesh.position.y = 1.1 + Math.sin(S.t * 2.4 + o.d) * 0.14;
       if (o.type === 'wisp' && !o.hit && riding && working('coffee') && z > -COFFEE.reach) o.mesh.position.x += (S.x + bend(z) - o.mesh.position.x) * treatsPull(z * TREATS.pull / COFFEE.reach);   // the coffee: every wisp near him drifts in
@@ -260,7 +265,7 @@ function update(dt) {
       if (f.sent) { g.go = true; g.goEarly = true; }   // writing mode: he sent the gap from the passenger's card, before the gate armed
       if (f.st && f.idx === 0) f.st.carded = true;
       // the go hint, until he has used ↑ once: never on the teaching forks, at most six times a ride
-      if (!g.teach && !goKnown() && S.goHints < 6 && !g.write) { S.goHints++; card.querySelector('.gohint').textContent = TOUCH ? 'Swipe up once you have chosen: the bike stops waiting.' : '↑ or W once you have chosen: the bike stops waiting.'; }
+      if (!g.teach && !goKnown() && S.goHints < 6 && !g.write) { S.goHints++; card.querySelector('.gohint').textContent = TOUCH ? 'Tap Go (or swipe up) once you have chosen: the bike stops waiting.' : '↑ or W once you have chosen: the bike stops waiting.'; }
       for (const p of g.posts) p.mesh.userData.board.material.emissiveIntensity = (L && L.hint === 'glow') ? (p.oi === g.fork.a ? 1.0 : 0.25) : 0.6;
       const cells = $('lanes').children, NLn = LANE_X.length;
       for (let i = 0; i < 3; i++) {
@@ -373,15 +378,26 @@ function dawnCard(t) {
   card.querySelector('.task').textContent = 'The mist lifted'; card.querySelector('.task').style.color = '#ffd27a';
   speakSeq([t.rumourNl, /* voice */ 'Nog steeds niet bevestigd.'].filter(Boolean), [VOICES.town, VOICES.narrator]);
 }
+// what the game does about long frames, for qa and for NRquality() in the console: the level it is at and the last 90 frames' cost
+const QUALITY = { frameMs: 0, cpuMs: 0, steps: [] };
 function loop() {
   requestAnimationFrame(loop);
   const raw = clock.getDelta(); const dt = Math.min(0.05, raw);
   if (S.mode !== 'ride') rideFrames = 0; else rideFrames++;
-  if (document.hidden || raw > 0.25 || rideFrames < 150) { frameAcc = 0; frameN = 0; }   // the first seconds of a ride still compile pipelines: they do not count
-  else if (S.mode === 'ride') { frameAcc += raw; if (++frameN >= 90) { const avg = frameAcc / frameN; frameAcc = 0; frameN = 0;
-    if (avg > 0.028 && NODES && MSAA && composer && !window.NRnoAutoDPR) { setMSAA(0); nodePost(); }
-    else if (avg > 0.028 && DPR > DPR_MIN && !window.NRnoAutoDPR) { setDPR(Math.max(DPR_MIN, DPR - 0.25)); renderer.setPixelRatio(DPR); postSize(); }
-    else if (avg > 0.028 && !LOWFX && !NODES && composer && !window.NRnoAutoDPR) dropFx(); } }   // the pixel ratio first; only at its floor the bloom goes
+  if (document.hidden || raw > 0.25 || rideFrames < 150) { frameAcc = 0; frameN = 0; cpuAcc = 0; }   // the first seconds of a ride still compile pipelines: they do not count
+  else if (S.mode === 'ride') { frameAcc += raw; if (++frameN >= 90) { const avg = frameAcc / frameN, cpu = cpuAcc / frameN / 1000; frameAcc = 0; frameN = 0; cpuAcc = 0;
+    QUALITY.frameMs = Math.round(avg * 1000); QUALITY.cpuMs = Math.round(cpu * 1000);
+    // long frames (under 36 a second). Where the page's own work fills most of the frame, the processor is what is slow: fewer
+    // pieces are drawn (the detail level, src/render.js), and the picture stays as sharp as it was. Otherwise it is the GPU:
+    // the pixel ratio goes down first, to its floor, and only then the bloom. Detail is also the last thing left to try
+    const slow = avg > 0.028 && !window.NRnoAutoDPR, canDetail = DETAIL < DRAW_FAR.length - 1 && DETAIL_Q == null;
+    if (!slow) {}
+    else if (NODES && MSAA && composer) { setMSAA(0); nodePost(); QUALITY.steps.push('msaa off'); }
+    else if (cpu > avg * 0.5 && canDetail) { setDetail(DETAIL + 1); QUALITY.steps.push('detail ' + DETAIL); }
+    else if (DPR > DPR_MIN) { setDPR(Math.max(DPR_MIN, DPR - 0.25)); renderer.setPixelRatio(DPR); postSize(); QUALITY.steps.push('dpr ' + DPR); }
+    else if (!LOWFX && !NODES && composer) { dropFx(); QUALITY.steps.push('bloom off'); }
+    else if (canDetail) { setDetail(DETAIL + 1); QUALITY.steps.push('detail ' + DETAIL); } } }
+  const c0 = performance.now();
   ambTick(dt);   // the night's sound (src/ambience.js): nothing until the audio context exists
   if (S.mode === 'cine') cineTick(dt);
   else if (S.mode !== 'start') update(dt);
@@ -391,7 +407,9 @@ function loop() {
   }
   startArt.watch();
   if (!startArt.live) render();   // under the live start painting the 3D scene cannot be seen
+  cpuAcc += performance.now() - c0;   // the main thread's share of the frame: the world's step and handing the frame to the GPU
 }
+window.NRquality = () => ({ detail: DETAIL, drawFar: DRAW_FAR[DETAIL], dpr: DPR, bloom: !!(bloomPass && bloomPass.enabled), frameMs: QUALITY.frameMs, cpuMs: QUALITY.cpuMs, steps: QUALITY.steps.slice() });
 const q = new URLSearchParams(location.search);
 if (q.has('shot') || q.has('cine') || q.has('level') || q.has('ending')) await Promise.race([modelsReady, new Promise(r => setTimeout(r, 8000))]);   // a held frame shows the models, not the stand-ins
 if (q.has('map')) { setIntroSeen(true); openMap(); if (q.get('map') !== '1') { const t = towns().find(x => x.id === q.get('map')); if (t) openTown(t); } }
